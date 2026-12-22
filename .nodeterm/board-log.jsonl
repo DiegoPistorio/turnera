@@ -1,3 +1,0 @@
-{"id":"c0f625f6-c59e-4606-aa2a-67f215ad7a55","ts":1792632882711,"author":{"name":"you","color":"#8e8e93"},"kind":"event","nodeId":"term-mvivc0t3-c90774e2","event":{"type":"card-created","to":"Ungrouped","title":"Terminal 1"}}
-{"id":"fb078bad-26d8-4d1f-a090-9fdc6720069c","ts":1792633585069,"author":{"name":"you","color":"#8e8e93"},"kind":"event","nodeId":"term-mvivc0t3-c90774e2","event":{"type":"card-moved","from":"Ungrouped","to":"In Progress"}}
-{"id":"6a92c916-cf29-462f-9da8-78e2e621a020","ts":1792635305205,"author":{"name":"you","color":"#8e8e93"},"kind":"event","nodeId":"term-mviwry0k-11134039","event":{"type":"card-created","to":"In Progress","title":"Codex"}}
