@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ficha.schema.json",
+  "title": "Ficha del negocio",
+  "description": "Todos los datos para dar de alta un negocio en la turnera. Lo que falte confirmar va en 'pendientes'.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["version", "negocio", "marca", "horario", "sena", "servicios", "equipo", "administradores", "pendientes"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": "1" },
+    "negocio": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nombre", "nombreCorto", "rubro", "titular", "cuit", "direccion", "contacto"],
+      "properties": {
+        "nombre": { "type": "string", "minLength": 2, "description": "Como aparece en la app" },
+        "nombreCorto": { "type": "string", "pattern": "^[a-z0-9-]{3,30}$", "description": "Para la dirección y Coolify: minúsculas, números y guiones" },
+        "rubro": { "enum": ["barberia", "peluqueria", "estetica", "otro"] },
+        "instagram": { "type": ["string", "null"], "pattern": "^[A-Za-z0-9._]{1,30}$", "description": "Sin @" },
+        "titular": { "type": ["string", "null"], "description": "Razón social o nombre del titular, para los textos legales" },
+        "cuit": { "type": ["string", "null"], "pattern": "^\\d{2}-\\d{8}-\\d$" },
+        "direccion": { "type": ["string", "null"] },
+        "contacto": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "whatsapp": { "type": ["string", "null"], "pattern": "^\\d{8,15}$", "description": "Solo números, con característica" },
+            "email": { "type": ["string", "null"], "format": "email" }
+          }
+        }
+      }
+    },
+    "marca": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["estilo", "colores", "tipografia", "logo"],
+      "properties": {
+        "estilo": { "enum": ["barberia", "salon", "estudio"], "description": "Estilo base de la demo sobre el que se aplica la marca" },
+        "colores": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fondo", "texto", "acento", "sobreAcento"],
+          "properties": {
+            "fondo": { "$ref": "#/$defs/hex" },
+            "texto": { "$ref": "#/$defs/hex" },
+            "acento": { "$ref": "#/$defs/hex", "description": "Botones y selecciones" },
+            "sobreAcento": { "$ref": "#/$defs/hex", "description": "Texto encima del acento" }
+          }
+        },
+        "tipografia": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["titulos", "texto"],
+          "properties": {
+            "titulos": { "type": "string", "description": "Nombre de una Google Font" },
+            "texto": { "type": "string" }
+          }
+        },
+        "logo": { "type": ["string", "null"], "description": "Ruta dentro de la carpeta del cliente, por ejemplo materiales/logo.png" }
+      }
+    },
+    "horario": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["apertura", "cierre", "dias"],
+      "properties": {
+        "apertura": { "$ref": "#/$defs/hora" },
+        "cierre": { "$ref": "#/$defs/hora" },
+        "dias": { "$ref": "#/$defs/dias" }
+      }
+    },
+    "sena": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["activa"],
+      "properties": {
+        "activa": { "type": "boolean" },
+        "monto": { "type": ["integer", "null"], "minimum": 0, "description": "En pesos" },
+        "devolucionSiCancelaCliente": { "type": ["boolean", "null"] },
+        "devolucionSiCancelaNegocio": { "type": "boolean", "default": true },
+        "minutosParaPagar": { "type": "integer", "minimum": 5, "maximum": 60, "default": 15 }
+      }
+    },
+    "servicios": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["nombre", "minutos", "precio"],
+        "properties": {
+          "nombre": { "type": "string", "minLength": 2 },
+          "descripcion": { "type": ["string", "null"] },
+          "minutos": { "type": ["integer", "null"], "minimum": 15, "multipleOf": 15 },
+          "precio": { "type": ["integer", "null"], "minimum": 0, "description": "En pesos, sin centavos" }
+        }
+      }
+    },
+    "equipo": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["nombre", "dias", "servicios"],
+        "properties": {
+          "nombre": { "type": "string", "minLength": 1 },
+          "color": { "$ref": "#/$defs/hex" },
+          "dias": { "$ref": "#/$defs/dias" },
+          "servicios": { "type": "array", "items": { "type": "string" }, "description": "Nombres tal como están en 'servicios'" },
+          "email": { "type": ["string", "null"], "format": "email", "description": "Si entra al panel con su usuario" }
+        }
+      }
+    },
+    "administradores": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["nombre", "email"],
+        "properties": {
+          "nombre": { "type": "string" },
+          "email": { "type": ["string", "null"], "format": "email" }
+        }
+      }
+    },
+    "pendientes": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Lo que falta confirmar con el cliente. Tiene que estar vacío para instalar."
+    }
+  },
+  "$defs": {
+    "hex": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$" },
+    "hora": { "type": "string", "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$" },
+    "dias": {
+      "type": "array",
+      "items": { "type": "integer", "minimum": 0, "maximum": 6 },
+      "uniqueItems": true,
+      "description": "0 = domingo, 1 = lunes ... 6 = sábado"
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "$schema": "../ficha.schema.json",
+  "version": "1",
+  "negocio": {
+    "nombre": "The King Black Barber",
+    "nombreCorto": "kingblack",
+    "rubro": "barberia",
+    "instagram": "thekingblackbarber",
+    "titular": null,
+    "cuit": null,
+    "direccion": "José Hernández 2944, Villa Ballester",
+    "contacto": { "whatsapp": null, "email": null }
+  },
+  "marca": {
+    "estilo": "barberia",
+    "colores": { "fondo": "#000000", "texto": "#f4efe3", "acento": "#ddbe41", "sobreAcento": "#000000" },
+    "tipografia": { "titulos": "Barlow Condensed", "texto": "Barlow" },
+    "logo": "materiales/logo.png"
+  },
+  "horario": { "apertura": "10:00", "cierre": "20:00", "dias": [1, 2, 3, 4, 5, 6] },
+  "sena": {
+    "activa": true,
+    "monto": 1000,
+    "devolucionSiCancelaCliente": false,
+    "devolucionSiCancelaNegocio": true,
+    "minutosParaPagar": 15
+  },
+  "servicios": [
+    { "nombre": "Corte", "descripcion": null, "minutos": null, "precio": null },
+    { "nombre": "Corte y barba", "descripcion": null, "minutos": null, "precio": null },
+    { "nombre": "Tintura", "descripcion": null, "minutos": null, "precio": null }
+  ],
+  "equipo": [
+    { "nombre": "Dueño 1", "color": "#ddbe41", "dias": [1, 2, 3, 4, 5, 6], "servicios": ["Corte", "Corte y barba"], "email": null },
+    { "nombre": "Dueño 2", "color": "#0ea5e9", "dias": [1, 2, 3, 4, 5, 6], "servicios": ["Corte", "Corte y barba"], "email": null },
+    { "nombre": "Colorista de los sábados", "color": "#ec4899", "dias": [6], "servicios": ["Tintura"], "email": null }
+  ],
+  "administradores": [
+    { "nombre": "Dueños", "email": null }
+  ],
+  "pendientes": [
+    "Nombres reales de los dos dueños y del colorista de los sábados",
+    "¿Hay un tercer peluquero que viene algunos días? ¿Cuáles?",
+    "Precio y duración de cada servicio",
+    "Confirmar que la tintura es solo los sábados",
+    "Titular, CUIT, WhatsApp y email del negocio para los textos legales",
+    "Email del usuario administrador compartido",
+    "Logo original en buena calidad (el actual se sacó de una captura)"
+  ]
+}

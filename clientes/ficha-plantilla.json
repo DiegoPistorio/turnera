@@ -1,0 +1,38 @@
+{
+  "$schema": "../ficha.schema.json",
+  "version": "1",
+  "negocio": {
+    "nombre": "",
+    "nombreCorto": "",
+    "rubro": "barberia",
+    "instagram": null,
+    "titular": null,
+    "cuit": null,
+    "direccion": null,
+    "contacto": { "whatsapp": null, "email": null }
+  },
+  "marca": {
+    "estilo": "barberia",
+    "colores": { "fondo": "#ffffff", "texto": "#141414", "acento": "#c8102e", "sobreAcento": "#ffffff" },
+    "tipografia": { "titulos": "Archivo", "texto": "Archivo" },
+    "logo": null
+  },
+  "horario": { "apertura": "10:00", "cierre": "20:00", "dias": [1, 2, 3, 4, 5, 6] },
+  "sena": {
+    "activa": false,
+    "monto": null,
+    "devolucionSiCancelaCliente": null,
+    "devolucionSiCancelaNegocio": true,
+    "minutosParaPagar": 15
+  },
+  "servicios": [
+    { "nombre": "", "descripcion": null, "minutos": null, "precio": null }
+  ],
+  "equipo": [
+    { "nombre": "", "color": "#c8102e", "dias": [1, 2, 3, 4, 5, 6], "servicios": [], "email": null }
+  ],
+  "administradores": [
+    { "nombre": "", "email": null }
+  ],
+  "pendientes": []
+}
