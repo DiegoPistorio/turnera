@@ -7,6 +7,9 @@ import { pool, query } from "@/lib/db";
 import { NEGOCIO } from "@/lib/config";
 import { vencerPendientes } from "@/lib/disponibilidad";
 import { cancelarTurno, devolverPago } from "@/lib/pagos";
+import { urlPublica } from "@/lib/mercadopago";
+import { mensajePropuesta, proponerReprogramacion } from "@/lib/reprogramacion";
+import { linkWhatsApp } from "@/lib/telefono";
 
 // Cancelar no va por acá: tiene su propia acción porque puede devolver la seña
 const ESTADOS = ["confirmado", "completado", "ausente"];
@@ -23,7 +26,11 @@ export async function cambiarEstado(id: number, estado: string): Promise<{ error
     await query(
       `UPDATE turnos t
           SET estado = $2,
-              cancelado_por = CASE WHEN $2 = 'confirmado' THEN NULL ELSE t.cancelado_por END
+              cancelado_por = CASE WHEN $2 = 'confirmado' THEN NULL ELSE t.cancelado_por END,
+              -- Al reactivar, un cambio de horario que había quedado sin respuesta deja de esperarla
+              reprogramacion = CASE WHEN $2 = 'confirmado' AND t.reprogramacion = 'propuesta' THEN NULL
+                                    ELSE t.reprogramacion END,
+              propuesta_vence_en = CASE WHEN $2 = 'confirmado' THEN NULL ELSE t.propuesta_vence_en END
          FROM profesionales p
         WHERE t.id = $1
           AND p.id = t.profesional_id
@@ -81,6 +88,29 @@ export async function reintentarDevolucion(turnoId: number): Promise<{ error?: s
 
   revalidatePath("/admin");
   return { error };
+}
+
+// ---------- Reprogramar ----------
+
+// Propone otro horario al cliente. Devuelve el link de WhatsApp con el aviso ya escrito.
+export async function proponerCambio(
+  id: number,
+  profesionalId: number,
+  inicio: string
+): Promise<{ error?: string; whatsapp?: string }> {
+  const session = await getServerSession(authOptions);
+  if (!session) return { error: "Tu sesión venció. Volvé a ingresar." };
+  const soloUsuario = session.user.rol === "profesional" ? Number(session.user.id) : null;
+
+  const r = await proponerReprogramacion(id, profesionalId, inicio, soloUsuario);
+  revalidatePath("/admin");
+  if (r.error || !r.propuesta) return { error: r.error ?? "No se pudo cambiar el horario." };
+  return { whatsapp: await avisoPorWhatsApp(r.propuesta.token, r.propuesta.telefono) };
+}
+
+async function avisoPorWhatsApp(token: string, telefono: string) {
+  const mensaje = await mensajePropuesta(token, urlPublica(`/turno/${token}`));
+  return linkWhatsApp(telefono, mensaje ?? undefined);
 }
 
 // ---------- Carga manual de turnos ----------

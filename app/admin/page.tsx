@@ -7,6 +7,8 @@ import { linkWhatsApp } from "@/lib/telefono";
 import { BotonEstado } from "./BotonEstado";
 import { BotonCancelar } from "./BotonCancelar";
 import { BotonReintentar } from "./BotonReintentar";
+import { urlPublica } from "@/lib/mercadopago";
+import { mensajePropuesta, vencerPropuestas } from "@/lib/reprogramacion";
 
 type TurnoAgenda = {
   id: number;
@@ -20,6 +22,11 @@ type TurnoAgenda = {
   sena_pagada: boolean;
   devolucion: "pendiente" | "hecho" | "error" | null;
   cancelado_por: "cliente" | "barberia" | null;
+  token: string;
+  reprogramacion: "propuesta" | "aceptada" | null;
+  anterior: string | null; // "lun 22/12 10:00", el horario que se cambió
+  profesional_anterior: string | null;
+  responde_hasta: string | null; // "mar 23/12 18:00", solo mientras espera respuesta
   cliente: string;
   telefono: string;
   servicio: string;
@@ -48,7 +55,11 @@ const ESTILO: Record<string, string> = {
 };
 
 const SQL = `
-  SELECT t.id, t.estado, t.precio, t.notas, t.sena, t.cancelado_por,
+  SELECT t.id, t.estado, t.precio, t.notas, t.sena, t.cancelado_por, t.token, t.reprogramacion,
+         to_char(t.inicio_anterior AT TIME ZONE $2, 'DD/MM HH24:MI') AS anterior,
+         pa.nombre AS profesional_anterior,
+         CASE WHEN t.reprogramacion = 'propuesta' AND t.estado = 'confirmado'
+              THEN to_char(t.propuesta_vence_en AT TIME ZONE $2, 'DD/MM HH24:MI') END AS responde_hasta,
          EXISTS (SELECT 1 FROM pagos g
                   WHERE g.turno_id = t.id AND g.estado = 'approved' AND g.reembolso_estado IS NULL) AS sena_pagada,
          (SELECT CASE WHEN bool_or(g.reembolso_estado = 'error') THEN 'error'
@@ -65,6 +76,7 @@ const SQL = `
     JOIN clientes c      ON c.id = t.cliente_id
     JOIN servicios s     ON s.id = t.servicio_id
     JOIN profesionales p ON p.id = t.profesional_id
+    LEFT JOIN profesionales pa ON pa.id = t.profesional_anterior_id
    WHERE (t.inicio AT TIME ZONE $2)::date = $1::date
      AND ($3::int IS NULL OR p.usuario_id = $3)
      AND NOT (t.estado = 'vencido' OR (t.estado = 'pendiente' AND t.vence_en < now())) -- web impagos: nunca existieron
@@ -94,6 +106,21 @@ const SQL_DEVOLUCIONES = `
    GROUP BY t.id, c.nombre
    ORDER BY t.inicio`;
 
+// Cambios de horario que el cliente todavía no respondió, de cualquier día
+type PropuestaAbierta = { id: number; fecha_iso: string; fecha: string; hora: string; cliente: string; hasta: string };
+const SQL_PROPUESTAS = `
+  SELECT t.id, c.nombre AS cliente,
+         to_char(t.inicio AT TIME ZONE $1, 'YYYY-MM-DD') AS fecha_iso,
+         to_char(t.inicio AT TIME ZONE $1, 'DD/MM') AS fecha,
+         to_char(t.inicio AT TIME ZONE $1, 'HH24:MI') AS hora,
+         to_char(t.propuesta_vence_en AT TIME ZONE $1, 'DD/MM HH24:MI') AS hasta
+    FROM turnos t
+    JOIN clientes c      ON c.id = t.cliente_id
+    JOIN profesionales p ON p.id = t.profesional_id
+   WHERE t.reprogramacion = 'propuesta' AND t.estado = 'confirmado'
+     AND ($2::int IS NULL OR p.usuario_id = $2)
+   ORDER BY t.propuesta_vence_en`;
+
 function hoyISO() {
   return new Date().toLocaleDateString("en-CA", { timeZone: TZ });
 }
@@ -115,10 +142,22 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
 
   const session = await getServerSession(authOptions);
   const soloUsuario = session?.user.rol === "profesional" ? Number(session.user.id) : null;
-  const [turnos, devoluciones] = await Promise.all([
+  await vencerPropuestas(); // los cambios de horario sin respuesta se cancelan y devuelven la seña
+  const [turnos, devoluciones, propuestas] = await Promise.all([
     query<TurnoAgenda>(SQL, [fecha, TZ, soloUsuario]),
     query<DevolucionFallida>(SQL_DEVOLUCIONES, [TZ, soloUsuario]),
+    query<PropuestaAbierta>(SQL_PROPUESTAS, [TZ, soloUsuario]),
   ]);
+  // El aviso de WhatsApp para reenviar a los que todavía no respondieron
+  const avisos = new Map<number, string>();
+  await Promise.all(
+    turnos
+      .filter((t) => t.responde_hasta)
+      .map(async (t) => {
+        const m = await mensajePropuesta(t.token, urlPublica(`/turno/${t.token}`));
+        if (m) avisos.set(t.id, linkWhatsApp(t.telefono, m));
+      })
+  );
 
   const activos = turnos.filter((t) => t.estado !== "cancelado");
   // Lo que se espera cobrar: el precio de los que vienen, y la seña que queda de los que faltaron o cancelaron
@@ -192,6 +231,32 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
           </div>
         )}
 
+        {propuestas.length > 0 && (
+          <div className="mt-5 rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4">
+            <p className="font-semibold text-amber-300">
+              {propuestas.length === 1
+                ? "1 cambio de horario esperando respuesta"
+                : `${propuestas.length} cambios de horario esperando respuesta`}
+            </p>
+            <p className="mt-1 text-sm text-suave">
+              Si el cliente no responde a tiempo, el turno se cancela y se le devuelve la seña.
+            </p>
+            <ul className="mt-3 space-y-2">
+              {propuestas.map((pr) => (
+                <li key={pr.id}>
+                  <Link href={`/admin?fecha=${pr.fecha_iso}`} className="block active:opacity-70">
+                    <span className="font-semibold">{pr.cliente}</span>
+                    <span className="text-sm text-suave">
+                      {" "}
+                      · {pr.fecha} {pr.hora} · responde hasta {pr.hasta}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <p className="mt-5 text-sm text-suave">
           {activos.length === 1 ? "1 turno" : `${activos.length} turnos`}
           {estimado > 0 && `, ${pesos.format(estimado)} estimado`}
@@ -207,6 +272,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
         <ul className="mt-3 divide-y divide-borde border-y border-borde bg-superficie">
           {turnos.map((t) => {
             const cerrado = t.estado !== "confirmado" && t.estado !== "pendiente";
+            const esperando = Boolean(t.responde_hasta);
             const recordatorio = `Hola ${t.cliente.split(" ")[0]}! Te recordamos tu turno de ${t.servicio.toLowerCase()} ${cuando} a las ${t.hora} hs en ${NEGOCIO.nombre}.`;
             return (
               <li key={t.id}>
@@ -226,8 +292,12 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                       </p>
                       <Sena t={t} />
                     </div>
-                    <span className={`self-start rounded-full px-2.5 py-1 text-xs font-semibold ${ESTILO[t.estado]}`}>
-                      {ETIQUETA[t.estado]}
+                    <span
+                      className={`self-start rounded-full px-2.5 py-1 text-xs font-semibold ${
+                        esperando ? "bg-amber-400/15 text-amber-300" : ESTILO[t.estado]
+                      }`}
+                    >
+                      {esperando ? "Sin responder" : ETIQUETA[t.estado]}
                     </span>
                   </summary>
 
@@ -237,6 +307,20 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                       {t.sena_pagada && `, ${pesos.format(Number(t.sena))} de seña`}, celular {t.telefono}
                     </p>
                     {t.notas && <p className="rounded-xl bg-fondo px-3 py-2 text-sm">{t.notas}</p>}
+                    {t.anterior && t.reprogramacion && (
+                      <p className="text-sm text-suave">
+                        {esperando
+                          ? `Cambio de horario esperando respuesta hasta el ${t.responde_hasta}. `
+                          : t.estado === "cancelado" && t.reprogramacion === "propuesta"
+                            ? "El cliente rechazó el cambio de horario o no respondió a tiempo. "
+                            : "Cambio de horario aceptado. "}
+                        Era el {t.anterior}
+                        {t.profesional_anterior && t.profesional_anterior !== t.profesional
+                          ? ` con ${t.profesional_anterior}`
+                          : ""}
+                        .
+                      </p>
+                    )}
                     {t.estado === "cancelado" && (t.cancelado_por || t.devolucion) && (
                       <p className="text-sm text-suave">
                         {t.cancelado_por === "cliente" ? "Lo canceló el cliente" : "Lo canceló la barbería"}
@@ -276,6 +360,24 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                         />
                       ) : (
                         <>
+                          {avisos.has(t.id) && (
+                            <a
+                              href={avisos.get(t.id)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex h-10 items-center rounded-xl bg-acento px-4 text-sm font-semibold text-sobre-acento"
+                            >
+                              Reenviar aviso
+                            </a>
+                          )}
+                          {t.estado === "confirmado" && (
+                            <Link
+                              href={`/admin/reprogramar/${t.id}`}
+                              className="flex h-10 items-center rounded-xl border border-borde bg-superficie px-4 text-sm font-semibold active:bg-acento-suave"
+                            >
+                              Cambiar horario
+                            </Link>
+                          )}
                           <BotonEstado id={t.id} estado="completado" texto="Atendido" />
                           <BotonEstado id={t.id} estado="ausente" texto="No vino" />
                           <BotonCancelar

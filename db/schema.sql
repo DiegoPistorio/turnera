@@ -86,6 +86,12 @@ CREATE TABLE turnos (
   vence_en       TIMESTAMPTZ,  -- hasta cuándo se puede pagar la seña
   mp_preferencia_id TEXT,      -- preferencia de Checkout Pro, para reintentar el pago
   cancelado_por  TEXT CHECK (cancelado_por IN ('cliente', 'barberia')),
+  -- Reprogramación propuesta por el negocio (ver db/migraciones/002-reprogramacion.sql)
+  reprogramacion          TEXT CHECK (reprogramacion IN ('propuesta', 'aceptada')),
+  inicio_anterior         TIMESTAMPTZ,
+  profesional_anterior_id INT REFERENCES profesionales(id) ON DELETE SET NULL,
+  propuesta_vence_en      TIMESTAMPTZ,
+  reprogramado_en         TIMESTAMPTZ,
   creado_en      TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (fin > inicio),
   -- La clave: un profesional no puede tener dos turnos activos superpuestos.
@@ -100,6 +106,7 @@ CREATE INDEX idx_turnos_prof_inicio ON turnos (profesional_id, inicio);
 CREATE INDEX idx_turnos_cliente     ON turnos (cliente_id);
 CREATE INDEX idx_bloqueos_rango     ON bloqueos (profesional_id, inicio, fin);
 CREATE INDEX idx_turnos_pendientes_vence ON turnos (vence_en) WHERE estado = 'pendiente';
+CREATE INDEX idx_turnos_propuestas ON turnos (propuesta_vence_en) WHERE reprogramacion = 'propuesta';
 
 -- La cuenta de Mercado Pago de la barbería, vinculada por OAuth. Una sola fila.
 -- Los tokens se guardan cifrados (AES-256-GCM): nunca en claro.

@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "rev": 13,
+  "savedAt": "2026-10-24T02:12:06.976Z",
+  "id": "project-1svv8dg",
+  "name": "turnera",
+  "color": "#32d74b",
+  "viewport": {
+    "x": -165.79710144927526,
+    "y": 65.45652173913044,
+    "zoom": 1
+  },
+  "nodes": [
+    {
+      "id": "term-mvivc0t3-c90774e2",
+      "kind": "terminal",
+      "position": {
+        "x": 245.79710144927526,
+        "y": 14.54347826086957
+      },
+      "size": {
+        "width": 640,
+        "height": 440
+      },
+      "title": "Proyecto Turnera",
+      "titleAuto": false,
+      "color": "#0a84ff",
+      "group": null,
+      "tags": [],
+      "collapsed": false,
+      "cwd": "."
+    }
+  ],
+  "bridges": [],
+  "ropes": [],
+  "kanban": {
+    "columns": [
+      {
+        "id": "kcol-00dpfuk2",
+        "title": "To Do",
+        "color": "#0a84ff",
+        "category": "unstarted"
+      },
+      {
+        "id": "kcol-00dzfg91",
+        "title": "In Progress",
+        "color": "#ffd60a",
+        "category": "started"
+      },
+      {
+        "id": "kcol-00d5gn64",
+        "title": "Done",
+        "color": "#32d74b",
+        "category": "done"
+      }
+    ],
+    "assignments": [
+      {
+        "nodeId": "term-mvivc0t3-c90774e2",
+        "columnId": "kcol-00dzfg91",
+        "rank": "a0"
+      }
+    ]
+  }
+}

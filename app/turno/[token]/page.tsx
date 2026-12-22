@@ -6,6 +6,8 @@ import { Marca } from "@/components/Marca";
 import { reconciliarTurno } from "@/lib/pagos";
 import { Actualizar } from "./Actualizar";
 import { BotonCancelar } from "./BotonCancelar";
+import { RespuestaCambio } from "./RespuestaCambio";
+import { cuando as cuandoCorto, vencerPropuestas } from "@/lib/reprogramacion";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +27,12 @@ type Turno = {
   puede_cancelar: boolean;
   servicio: string;
   profesional: string;
+  servicio_id: number;
+  profesional_id: number;
+  reprogramacion: "propuesta" | "aceptada" | null;
+  inicio_anterior: Date | null;
+  profesional_anterior: string | null;
+  propuesta_vence_en: Date | null;
 };
 
 // Un pendiente con el plazo cumplido se muestra como vencido aunque todavía no se haya marcado
@@ -38,10 +46,12 @@ async function buscarTurno(token: string) {
                          WHEN bool_or(g.reembolso_estado IN ('pendiente', 'error')) THEN 'pendiente' END
                FROM pagos g WHERE g.turno_id = t.id) AS devolucion,
             t.inicio - now() >= make_interval(hours => $2::int) AS puede_cancelar,
-            s.nombre AS servicio, p.nombre AS profesional
+            s.nombre AS servicio, p.nombre AS profesional, t.servicio_id, t.profesional_id,
+            t.reprogramacion, t.inicio_anterior, pa.nombre AS profesional_anterior, t.propuesta_vence_en
        FROM turnos t
        JOIN servicios s     ON s.id = t.servicio_id
        JOIN profesionales p ON p.id = t.profesional_id
+       LEFT JOIN profesionales pa ON pa.id = t.profesional_anterior_id
       WHERE t.token = $1`,
     [token, NEGOCIO.sena.horasMinimasCancelacion]
   );
@@ -65,6 +75,13 @@ export default async function TurnoPage({
   if (!UUID.test(token)) notFound();
   const sp = await searchParams;
   const estadoPago = sp.collection_status ?? sp.status; // lo agrega Mercado Pago al volver
+
+  // Un cambio de horario que no se respondió a tiempo se cancela (y se devuelve la seña) antes de mostrarlo
+  try {
+    await vencerPropuestas();
+  } catch (e) {
+    console.error("No se pudieron vencer los cambios de horario:", e);
+  }
 
   let t = await buscarTurno(token);
   if (!t) notFound();
@@ -146,6 +163,34 @@ export default async function TurnoPage({
         )}
       </>
     );
+  } else if (t.estado === "confirmado" && t.reprogramacion === "propuesta" && t.inicio_anterior) {
+    const quien = t.profesional_anterior ?? NEGOCIO.nombre;
+    contenido = (
+      <>
+        <Icono>!</Icono>
+        <h1 className="mt-6 text-4xl font-titulo font-bold tracking-tight">Cambiamos tu turno</h1>
+        <p className="mt-3 text-lg leading-relaxed text-suave">
+          {quien} no va a poder atenderte el{" "}
+          <span className="text-texto line-through">{cuandoCorto(t.inicio_anterior)}</span>. Te proponemos este horario:
+        </p>
+        {detalle}
+        {t.propuesta_vence_en && (
+          <p className="mt-4 text-sm text-suave">
+            Respondé antes del <strong className="text-texto">{cuandoCorto(t.propuesta_vence_en)}</strong>. Si no
+            respondés, el turno se cancela
+            {t.sena_pagada ? " y te devolvemos la seña" : ""}.
+          </p>
+        )}
+        <div className="mt-auto pt-10">
+          <RespuestaCambio
+            token={token}
+            servicioId={t.servicio_id}
+            profesionalId={t.profesional_id}
+            sena={t.sena_pagada ? pesos.format(Number(t.sena)) : null}
+          />
+        </div>
+      </>
+    );
   } else if (t.estado === "confirmado") {
     const texto = `Turno en ${NEGOCIO.nombre}: ${t.servicio} con ${t.profesional}, el ${cuando}.`;
     contenido = (
@@ -156,6 +201,9 @@ export default async function TurnoPage({
           Te esperamos el <strong className="text-texto">{cuando}</strong>.
         </p>
         {detalle}
+        {t.reprogramacion === "aceptada" && (
+          <p className="mt-4 text-sm text-suave">Este turno tuvo un cambio de horario: el que vale es el de arriba.</p>
+        )}
         <p className="mt-4 text-sm text-suave">Guardá esta página: es tu comprobante del turno.</p>
         <div className="mt-auto space-y-3 pt-10">
           <a
@@ -217,6 +265,13 @@ export default async function TurnoPage({
 
 function textoCancelado(t: Turno) {
   const sena = pesos.format(Number(t.sena));
+  // Cambio de horario que se rechazó o no se respondió a tiempo
+  if (t.reprogramacion === "propuesta") {
+    const base = "El turno se canceló porque no se pudo reprogramar.";
+    if (t.devolucion === "hecho") return `${base} Te devolvimos la seña de ${sena}; según el medio de pago, puede tardar unos días en verse.`;
+    if (t.devolucion === "pendiente") return `${base} Te estamos devolviendo la seña de ${sena}.`;
+    return base;
+  }
   if (t.devolucion === "hecho") {
     return `${NEGOCIO.nombre} canceló el turno y te devolvió la seña de ${sena}. Según el medio de pago, puede tardar unos días en verse.`;
   }

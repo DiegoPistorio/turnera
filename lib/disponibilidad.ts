@@ -15,7 +15,9 @@ export async function vencerPendientes(db: Pool | PoolClient = pool) {
 const SQL = `
 WITH params AS (
   SELECT $1::int AS prof, $2::int AS serv, $3::date AS fecha,
-         (SELECT duracion_min FROM servicios WHERE id = $2 AND activo) AS dur
+         -- un servicio dado de baja ya no se reserva, pero un turno existente igual se puede reprogramar
+         (SELECT duracion_min FROM servicios WHERE id = $2 AND (activo OR $4::uuid IS NOT NULL)) AS dur,
+         $4::uuid AS excluir -- al reprogramar, el propio turno no cuenta como ocupado
 ),
 franjas AS (
   SELECT (p.fecha + h.hora_inicio) AT TIME ZONE 'America/Argentina/Buenos_Aires' AS ini,
@@ -40,6 +42,7 @@ WHERE c.inicio > now() + interval '30 minutes'
     SELECT 1 FROM turnos t
     WHERE t.profesional_id = p.prof
       AND t.estado IN ('pendiente', 'confirmado')
+      AND t.token IS DISTINCT FROM p.excluir
       AND tstzrange(t.inicio, t.fin, '[)') && tstzrange(c.inicio, c.fin, '[)'))
   AND NOT EXISTS (
     SELECT 1 FROM bloqueos b
@@ -48,15 +51,18 @@ WHERE c.inicio > now() + interval '30 minutes'
 ORDER BY c.inicio;
 `;
 
+// `excluirTurno`: token de un turno que se está reprogramando, para que su propio horario no figure ocupado
 export async function obtenerDisponibilidad(
   profesionalId: number,
   servicioId: number,
-  fecha: string // "YYYY-MM-DD"
+  fecha: string, // "YYYY-MM-DD"
+  excluirTurno: string | null = null
 ): Promise<Slot[]> {
   const rows = await query<{ inicio: Date; hora: string }>(SQL, [
     profesionalId,
     servicioId,
     fecha,
+    excluirTurno,
   ]);
   return rows.map((r) => ({ inicio: r.inicio.toISOString(), hora: r.hora }));
 }
@@ -67,7 +73,8 @@ export type SlotConProfesionales = Slot & { profesionales: number[] };
 // que hacen el servicio y recuerda quién está libre en cada horario.
 export async function obtenerDisponibilidadCualquiera(
   servicioId: number,
-  fecha: string
+  fecha: string,
+  excluirTurno: string | null = null
 ): Promise<SlotConProfesionales[]> {
   const profesionales = await query<{ id: number }>(
     `SELECT p.id
@@ -80,7 +87,7 @@ export async function obtenerDisponibilidadCualquiera(
 
   const porHorario = new Map<string, SlotConProfesionales>();
   for (const { id } of profesionales) {
-    const slots = await obtenerDisponibilidad(id, servicioId, fecha);
+    const slots = await obtenerDisponibilidad(id, servicioId, fecha, excluirTurno);
     for (const s of slots) {
       const existente = porHorario.get(s.inicio);
       if (existente) existente.profesionales.push(id);

@@ -14,4 +14,9 @@ export const NEGOCIO = {
     minutosParaPagar: 15, // si no se paga en este plazo, el turno vence y libera el horario
     horasMinimasCancelacion: 2, // el cliente puede cancelar hasta esta cantidad de horas antes (la seña no se devuelve)
   },
+  // Cuando el negocio propone otro horario, el cliente tiene este plazo para responder (y siempre
+  // hasta `horasMinimasCancelacion` antes del horario propuesto). Si no responde, se cancela y se devuelve la seña.
+  reprogramacion: {
+    horasParaResponder: 48,
+  },
 };

@@ -135,10 +135,12 @@ export async function reconciliarTurno(token: string, paymentId?: string) {
 // Si cancela la barbería, se devuelven las señas cobradas; si cancela el cliente, la seña queda para la barbería.
 // `por` null = turno sin seña cancelado desde el panel, donde da igual quién lo pidió.
 // `soloUsuario` limita a los turnos de ese profesional; `horasAntes` exige que falte al menos ese tiempo (cliente).
+// `propuesta` exige que el turno tenga un cambio de horario sin responder: "vigente" (el cliente lo rechaza)
+// o "vencida" (no respondió a tiempo). Se revisa con el turno bloqueado, así no se cancela uno que justo aceptó.
 export async function cancelarTurno(
   turnoId: number,
   por: "cliente" | "barberia" | null,
-  opciones: { soloUsuario?: number | null; horasAntes?: number } = {}
+  opciones: { soloUsuario?: number | null; horasAntes?: number; propuesta?: "vigente" | "vencida" } = {}
 ): Promise<{ error?: string; devolucionFallida?: boolean }> {
   let aDevolver: string[] = [];
 
@@ -148,6 +150,7 @@ export async function cancelarTurno(
     const { rows: [turno] } = await client.query(
       `SELECT t.id, t.estado,
               t.inicio - now() >= make_interval(hours => $3::int) AS a_tiempo,
+              t.reprogramacion, t.propuesta_vence_en < now() AS propuesta_vencida,
               EXISTS (SELECT 1 FROM pagos g
                        WHERE g.turno_id = t.id AND g.estado = 'approved' AND g.reembolso_estado IS NULL) AS sena_pagada
          FROM turnos t
@@ -167,6 +170,13 @@ export async function cancelarTurno(
     if (!turno.a_tiempo) {
       await client.query("ROLLBACK");
       return { error: "Ya pasó el plazo para cancelar." };
+    }
+    if (
+      opciones.propuesta &&
+      (turno.reprogramacion !== "propuesta" || turno.propuesta_vencida !== (opciones.propuesta === "vencida"))
+    ) {
+      await client.query("ROLLBACK");
+      return { error: "El cambio de horario ya no está esperando respuesta." };
     }
     // Con la seña cobrada hay que saber quién canceló: de eso depende si se devuelve
     if (turno.sena_pagada && !por) {
