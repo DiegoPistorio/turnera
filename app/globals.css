@@ -1,26 +1,23 @@
 @import "tailwindcss";
 
-/* Paleta del negocio (hoy, The King Black Barber: tomada del logo) */
+/* Paleta y tipografías del negocio: app/layout.tsx carga las variables --negocio-* y --fuente-* desde el
+   config (negocios/<clave>/config.json). Los colores de aviso y del poste son iguales para todos. */
 @theme inline {
-  --color-fondo: #000000;
-  --color-superficie: #121212;
-  --color-borde: #2b2b2b;
-  --color-texto: #f4efe3;
-  --color-suave: #a8a298;
-  --color-acento: #ddbe41; /* dorado de la corona */
-  --color-acento-suave: #2b2410;
-  --color-sobre-acento: #000000;
+  --color-fondo: var(--negocio-fondo);
+  --color-superficie: var(--negocio-superficie);
+  --color-borde: var(--negocio-borde);
+  --color-texto: var(--negocio-texto);
+  --color-suave: var(--negocio-texto-suave);
+  --color-acento: var(--negocio-acento);
+  --color-acento-suave: var(--negocio-acento-suave);
+  --color-sobre-acento: var(--negocio-sobre-acento);
   --color-peligro: #f0625a;
   --color-peligro-suave: #3a1210;
   --color-poste-rojo: #d22e24;
   --color-poste-azul: #2a3cf0;
 
-  --font-sans: var(--font-barlow), system-ui, sans-serif;
-  --font-titulo: var(--font-barlow-condensed), var(--font-barlow), sans-serif;
-}
-
-html {
-  color-scheme: dark; /* calendario, reloj y scroll nativos en oscuro */
+  --font-sans: var(--fuente-texto), system-ui, sans-serif;
+  --font-titulo: var(--fuente-titulo), var(--fuente-texto), sans-serif;
 }
 
 html,

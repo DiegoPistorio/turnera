@@ -8,7 +8,7 @@ import path from "node:path";
 // Solo para el servidor: a los componentes de cliente se les pasan los campos que usan.
 
 export const ESTILOS = ["barberia", "salon", "estudio"] as const;
-export const TIPOGRAFIAS = ["barlow", "jost-cormorant", "inter-montserrat", "lato-playfair"] as const;
+export const TIPOGRAFIAS = ["barlow", "jost-cormorant", "inter-montserrat", "dmsans-playfair"] as const;
 export const IMAGENES = [
   "logo.png",
   "icon-cliente-192.png",
