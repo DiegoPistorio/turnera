@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import type { Negocio } from "@/lib/negocio";
+import { listaDias, textoLocal, type Local } from "@/lib/locales";
 
 type Servicio = {
   id: number;
@@ -14,6 +15,8 @@ type Servicio = {
 };
 type Profesional = { id: number; nombre: string; color: string };
 type Slot = { inicio: string; hora: string };
+// dias: los días de la semana que se atiende ahí (0 = domingo); porProfesional: los de cada uno
+export type LocalReserva = Local & { dias: number[]; porProfesional: Record<number, number[]> };
 
 const TZ = ZONA_HORARIA;
 const pesos = new Intl.NumberFormat("es-AR", {
@@ -21,7 +24,8 @@ const pesos = new Intl.NumberFormat("es-AR", {
   currency: "ARS",
   maximumFractionDigits: 0,
 });
-const TITULOS = ["¿Qué servicio querés?", "¿Con quién?", "¿Cuándo?", "Último paso"];
+// Los pasos se numeran así; el de los locales (4) va después del servicio, cuando hay más de un local
+const TITULOS = ["¿Qué servicio querés?", "¿Con quién?", "¿Cuándo?", "Último paso", "¿En qué local?"];
 const CUALQUIERA: Profesional = { id: 0, nombre: "El primero disponible", color: "" };
 
 function proximosDias(n: number) {
@@ -40,6 +44,8 @@ function proximosDias(n: number) {
     };
   });
 }
+
+const diaSemana = (iso: string) => new Date(`${iso}T12:00:00-03:00`).getUTCDay();
 
 function fechaLarga(iso: string) {
   return new Date(`${iso}T12:00:00-03:00`).toLocaleDateString("es-AR", {
@@ -78,6 +84,7 @@ export function Reserva({
   estilo,
   sena,
   profesionalUnico,
+  locales,
   categorias,
   comentario: pedirComentario,
   politica,
@@ -88,14 +95,16 @@ export function Reserva({
   estilo: Negocio["estilo"];
   sena: Negocio["sena"];
   profesionalUnico: Profesional | null; // si está, no se pregunta "¿Con quién?"
+  locales: LocalReserva[] | null; // con dos o más, se pregunta "¿En qué local?"; null = no se pregunta
   categorias: boolean;
   comentario: boolean;
   politica: string | null; // texto para el último paso, o null si no se muestra
   consultas: { whatsapp: string; instagram: string } | null;
 }) {
   const spa = estilo === "spa";
-  // Pasos que se muestran: sin el de "¿Con quién?" cuando hay un solo profesional
-  const pasos = profesionalUnico ? [0, 2, 3] : [0, 1, 2, 3];
+  // Pasos que se muestran: con el de los locales si hay más de uno, sin el de "¿Con quién?" si hay un solo profesional
+  const pasos = [0, ...(locales ? [4] : []), ...(profesionalUnico ? [] : [1]), 2, 3];
+  const siguiente = (p: number) => pasos[pasos.indexOf(p) + 1];
 
   const [paso, setPaso] = useState(0);
   const [dias] = useState(() => proximosDias(diasVisibles));
@@ -106,6 +115,7 @@ export function Reserva({
 
   const [servicio, setServicio] = useState<Servicio | null>(null);
   const [profesional, setProfesional] = useState<Profesional | null>(null);
+  const [local, setLocal] = useState<LocalReserva | null>(null);
   const [fecha, setFecha] = useState(dias[0].iso);
   const [slot, setSlot] = useState<Slot | null>(null);
   const [nombre, setNombre] = useState("");
@@ -125,24 +135,43 @@ export function Reserva({
   useEffect(() => {
     if (!servicio || profesionalUnico) return;
     setProfesionales(null);
-    fetch(`/api/profesionales?servicio=${servicio.id}`)
+    fetch(`/api/profesionales?servicio=${servicio.id}${local ? `&local=${local.id}` : ""}`)
       .then((r) => r.json())
       .then((d) => setProfesionales(d.profesionales ?? []))
       .catch(() => setProfesionales([]));
-  }, [servicio, profesionalUnico]);
+  }, [servicio, profesionalUnico, local]);
 
   useEffect(() => {
     if (!servicio || !profesional || paso !== 2) return;
     let cancelado = false;
     setSlots(null);
-    fetch(`/api/disponibilidad?profesional=${profesional.id}&servicio=${servicio.id}&fecha=${fecha}&para=reserva`)
+    fetch(
+      `/api/disponibilidad?profesional=${profesional.id}&servicio=${servicio.id}&fecha=${fecha}&para=reserva${
+        local ? `&local=${local.id}` : ""
+      }`
+    )
       .then((r) => r.json())
       .then((d) => !cancelado && setSlots(d.slots ?? []))
       .catch(() => !cancelado && setSlots([]));
     return () => {
       cancelado = true;
     };
-  }, [servicio, profesional, fecha, paso]);
+  }, [servicio, profesional, local, fecha, paso]);
+
+  // Con un local elegido, solo se pueden elegir los días que se atiende ahí (los de ese profesional, si se eligió uno)
+  const diasDelLocal = (l: LocalReserva | null, p: Profesional | null) =>
+    !l ? null : p && p.id !== 0 ? (l.porProfesional[p.id] ?? []) : l.dias;
+  const diasHabilitados = diasDelLocal(local, profesional);
+  const habilitado = (iso: string) => !diasHabilitados || diasHabilitados.includes(diaSemana(iso));
+
+  // Al llegar a "¿Cuándo?" con un local, arranca en el primer día que se atiende ahí
+  function irAlCalendario(l: LocalReserva | null, p: Profesional | null) {
+    const permitidos = diasDelLocal(l, p);
+    if (permitidos && !permitidos.includes(diaSemana(fecha))) {
+      setFecha(dias.find((d) => permitidos.includes(diaSemana(d.iso)))?.iso ?? fecha);
+    }
+    setPaso(2);
+  }
 
   function volver() {
     setError(null);
@@ -170,6 +199,7 @@ export function Reserva({
           nombre,
           telefono,
           ...(pedirComentario && { comentario: nota }),
+          ...(local && { localId: local.id }),
         }),
       });
       const d = await r.json();
@@ -308,7 +338,8 @@ export function Reserva({
                         setServicio(s);
                         setProfesional(profesionalUnico);
                         setSlot(null);
-                        setPaso(profesionalUnico ? 2 : 1);
+                        if (siguiente(0) === 2) irAlCalendario(local, profesionalUnico);
+                        else setPaso(siguiente(0));
                       }}
                       className={
                         spa
@@ -380,6 +411,52 @@ export function Reserva({
         </section>
       )}
 
+      {/* Paso: local (solo con dos o más locales) */}
+      {paso === 4 && locales && (
+        <ul className={spa ? "border-t border-borde" : "divide-y divide-borde border-y border-borde bg-superficie"}>
+          {locales.map((l, i) => {
+            const diasLocal = diasDelLocal(l, profesionalUnico) ?? [];
+            return (
+              <li key={l.id} className={spa ? "border-b border-borde" : undefined}>
+                <button
+                  onClick={() => {
+                    setLocal(l);
+                    setSlot(null);
+                    setError(null);
+                    if (siguiente(4) === 2) irAlCalendario(l, profesional);
+                    else setPaso(siguiente(4));
+                  }}
+                  disabled={diasLocal.length === 0}
+                  className={
+                    spa
+                      ? "flex min-h-16 w-full items-center gap-3.5 px-5 py-4 text-left active:bg-superficie disabled:opacity-45"
+                      : "flex w-full items-center gap-4 px-5 py-4 text-left active:bg-acento-suave disabled:opacity-45"
+                  }
+                >
+                  <span
+                    className={
+                      spa
+                        ? "grid size-[46px] shrink-0 place-items-center rounded-full border border-acento/50 font-mayusculas text-[15px] text-acento"
+                        : "grid size-12 shrink-0 place-items-center rounded-full border-2 border-acento text-xl font-bold text-acento"
+                    }
+                  >
+                    {i + 1}
+                  </span>
+                  <span>
+                    <span className={spa ? "block text-[17px] font-medium" : "block text-lg font-semibold"}>
+                      {textoLocal(l)}
+                    </span>
+                    <span className="block text-sm text-suave">
+                      {diasLocal.length > 0 ? `Atiende los ${listaDias(diasLocal)}` : "Por ahora no tiene días de atención"}
+                    </span>
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
       {/* Paso 2: profesional */}
       {paso === 1 &&
         (profesionales === null ? (
@@ -395,7 +472,7 @@ export function Reserva({
                     setProfesional(p);
                     setSlot(null);
                     setError(null);
-                    setPaso(2);
+                    irAlCalendario(local, p);
                   }}
                   className={
                     spa
@@ -443,12 +520,13 @@ export function Reserva({
                     setError(null);
                   }}
                   aria-pressed={activo}
+                  disabled={!habilitado(d.iso)}
                   className={
                     spa
-                      ? `flex w-[62px] shrink-0 snap-start flex-col items-center rounded-2xl border py-2 transition-colors ${
+                      ? `flex w-[62px] shrink-0 snap-start flex-col items-center rounded-2xl border py-2 transition-colors disabled:opacity-30 ${
                           activo ? "border-acento bg-acento text-sobre-acento" : "border-borde bg-fondo"
                         }`
-                      : `flex w-16 shrink-0 snap-start flex-col items-center rounded-2xl border py-2.5 transition-colors ${
+                      : `flex w-16 shrink-0 snap-start flex-col items-center rounded-2xl border py-2.5 transition-colors disabled:opacity-30 ${
                           activo ? "border-acento bg-acento text-sobre-acento" : "border-borde bg-superficie"
                         }`
                   }
@@ -468,13 +546,19 @@ export function Reserva({
             })}
           </div>
 
+          {local && diasHabilitados && (
+            <p className={spa ? "px-5 pt-3.5 text-[15px] text-suave" : "mt-5 px-5 text-sm text-suave"}>
+              En {local.nombre} atiende{profesional && profesional.id !== 0 && !profesionalUnico ? ` ${profesional.nombre}` : ""} los{" "}
+              {listaDias(diasHabilitados)}.
+            </p>
+          )}
           {spa ? (
-            <p className="px-5 pt-3.5 text-[15px] text-suave first-letter:uppercase">
+            <p className={`px-5 text-[15px] text-suave first-letter:uppercase ${local ? "pt-1.5" : "pt-3.5"}`}>
               {fechaLarga(fecha)} · {servicio?.nombre}
               {profesionalUnico ? "" : ` · con ${conQuien}`}
             </p>
           ) : (
-            <p className="mt-5 px-5 text-sm text-suave first-letter:uppercase">
+            <p className={`px-5 text-sm text-suave first-letter:uppercase ${local ? "mt-1" : "mt-5"}`}>
               {fechaLarga(fecha)}, {servicio?.nombre.toLowerCase()}
               {profesionalUnico ? "" : <> con {conQuien}</>}
             </p>
@@ -537,6 +621,12 @@ export function Reserva({
                   </dd>
                 </>
               )}
+              {local && (
+                <>
+                  <dt className="text-suave">Dónde</dt>
+                  <dd className="text-right font-medium">{textoLocal(local)}</dd>
+                </>
+              )}
               <dt className="text-suave">Cuándo</dt>
               <dd className="text-right font-medium first-letter:uppercase">
                 {fechaLarga(fecha)}, {slot.hora} hs
@@ -561,6 +651,12 @@ export function Reserva({
                   <dd className="text-right font-semibold">
                     {profesional.id === 0 ? "Quien esté libre" : profesional.nombre}
                   </dd>
+                </>
+              )}
+              {local && (
+                <>
+                  <dt className="text-suave">Dónde</dt>
+                  <dd className="text-right font-semibold">{textoLocal(local)}</dd>
                 </>
               )}
               <dt className="text-suave">Cuándo</dt>
