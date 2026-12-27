@@ -22,7 +22,9 @@ senior y prefiere explicaciones concretas, con los comandos exactos.
 
 ```bash
 docker compose up -d db                 # Postgres local en el puerto 5433, con schema.sql y seed.sql
-npm run dev                             # http://localhost:3000 (NEGOCIO=mabyspa npm run dev para otro negocio)
+npm run dev                             # http://localhost:3000 con King Black y su base
+npm run db:mabyspa                      # arma (o rehace) la base de prueba turnera_mabyspa con seed-mabyspa.sql
+npm run dev:mabyspa                     # la app con NEGOCIO=mabyspa y esa base
 npx tsc --noEmit                        # tipos
 npm run lint                            # eslint
 node --env-file=.env.local scripts/crear-admin.mjs "Nombre" email clave

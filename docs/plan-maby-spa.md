@@ -72,6 +72,22 @@ anterior esté mezclada en `main`.
 Datos de configuración que no son personales (nombre, colores, logo) pueden ir en este repo. CUIT, teléfonos
 personales o datos de clientes, no.
 
+### A2. Reserva con el diseño de la demo de Maby (hecha en la rama `etapa-a2`, reemplaza a la C)
+
+La reserva del cliente se ve y funciona como la vista "Cliente" de la demo, sin el paso de locales (B) ni el
+comprobante (D). Lo que quedó:
+
+- Estilo `spa` en el config (Maby) con el diseño de la demo: encabezado con logo redondo, nombre en mayúsculas y
+  `bajada`; barra de pasos y botón con el degradé del acento (`colores.acentoClaro`); tarjetas con borde; días en
+  pastillas y horarios en 4 columnas. King Black sigue con `barberia`, igual que antes.
+- Funciones con su propio campo en `reserva` del config, para cualquier estilo: `saltarProfesionalUnico`
+  ("Te atiende Mabe."), `categorias` (columna `categoria` en servicios, editable en el panel), `comentario` (hasta
+  300 caracteres, se ve en la agenda), `politica` (en el último paso) y `consultas` (WhatsApp e Instagram, si están
+  cargados). King Black las tiene apagadas.
+- Migración `003-categoria-comentario.sql`.
+- Datos de prueba: `npm run db:mabyspa` arma la base local `turnera_mabyspa` con `db/seed-mabyspa.sql` y
+  `npm run dev:mabyspa` levanta la app con ella.
+
 ### B. Locales, días por local, horarios con corte y tiempo entre turnos (8 a 12 h)
 
 > Mabe atiende sola en dos locales según el día, a veces con un corte al mediodía. Necesito:
@@ -91,26 +107,20 @@ personales o datos de clientes, no.
 >   No toques la exclusion constraint. "Cargar turno" en el panel puede ignorar el margen.
 > - Reserva: si hay más de un local activo con días de atención, agregá el paso "¿En qué local?" después del
 >   servicio, con "Nombre, dirección" y abajo "Atiende los lunes, miércoles y viernes"; los días del calendario
->   se habilitan según el local elegido.
+>   se habilitan según el local elegido. En el estilo `spa`, como en la demo (ícono con el número del local).
 > - El local de cada turno sale del horario de ese día (también en "Cargar turno" y al reprogramar), queda
 >   guardado en el turno y se muestra en la pantalla del turno y en la agenda del panel.
 > - Un turno en un local ocupa ese horario en todos (la disponibilidad ya es por profesional; que siga así).
 > - Los cierres siguen como hoy: por profesional o de todo el negocio.
-> - Migración `003-locales.sql` idempotente que deje a King Black igual (sin locales, sin margen), reflejada en
->   `schema.sql`. En `seed.sql`, dos locales de prueba.
+> - Migración `004-locales.sql` idempotente que deje a King Black igual (sin locales, sin margen), reflejada en
+>   `schema.sql`. En `seed.sql` y en `seed-mabyspa.sql`, dos locales de prueba.
 >
 > Pruebas: `npx tsc --noEmit`, `npm run lint`, y en local con dos locales: Local 1 lunes, miércoles y viernes de
 > 10 a 19; Local 2 martes y jueves de 10 a 13 y de 14 a 19; margen de 15 minutos. Verificá que los horarios
 > ofrecidos respetan el corte y el margen, y que un turno del martes no aparece en el Local 1. Con un solo
 > profesional y sin locales (como King Black), que todo siga igual que antes.
 
-### C. Reserva para un negocio de una sola persona (3 a 5 h)
-
-> Si el negocio tiene un solo profesional activo, saltá el paso "¿Con quién?" y mostrá "Te atiende <nombre>".
-> Agregá categorías a los servicios (opcionales; si hay, la lista se agrupa por categoría). Agregá en el último
-> paso un "Comentario para <profesional> (opcional)", máximo 300 caracteres, que se ve en el turno del panel.
-> Mostrá debajo del resumen el texto de política del config y los botones de WhatsApp e Instagram del negocio
-> en la pantalla de inicio.
+### C. (Reemplazada por la A2)
 
 ### D. Comprobante y confirmación por WhatsApp (3 a 5 h)
 
