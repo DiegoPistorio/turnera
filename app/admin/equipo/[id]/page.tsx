@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { query } from "@/lib/db";
-import { NEGOCIO } from "@/lib/config";
+import { negocio } from "@/lib/negocio";
 import { ProfesionalForm, type ProfesionalInicial } from "./ProfesionalForm";
 
 export default async function EditarProfesionalPage({ params }: { params: Promise<{ id: string }> }) {
@@ -21,7 +21,7 @@ export default async function EditarProfesionalPage({ params }: { params: Promis
       id: null,
       nombre: "",
       color: "",
-      dias: NEGOCIO.diasAtencion,
+      dias: negocio().diasAtencion,
       servicios: servicios.filter((s) => s.activo).map((s) => s.id),
       activo: true,
       acceso: false,
@@ -88,8 +88,8 @@ export default async function EditarProfesionalPage({ params }: { params: Promis
       <ProfesionalForm
         inicial={inicial}
         servicios={servicios}
-        horario={`${NEGOCIO.horario.apertura} a ${NEGOCIO.horario.cierre}`}
-        diasAtencion={NEGOCIO.diasAtencion}
+        horario={`${negocio().horario.apertura} a ${negocio().horario.cierre}`}
+        diasAtencion={negocio().diasAtencion}
       />
     </main>
   );

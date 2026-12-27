@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed } from "next/font/google";
-import { NEGOCIO } from "@/lib/config";
+import { negocio } from "@/lib/negocio";
 import "./globals.css";
 
 const barlow = Barlow({
@@ -15,15 +15,22 @@ const barlowCondensed = Barlow_Condensed({
   variable: "--font-barlow-condensed",
 });
 
-export const metadata: Metadata = {
-  title: `Turnos | ${NEGOCIO.nombre}`,
-  description: `Reservá tu turno en ${NEGOCIO.nombre}`,
-  appleWebApp: {
-    capable: true,
-    title: NEGOCIO.nombreApp.cliente,
-    statusBarStyle: "black",
-  },
-};
+// Los datos del negocio se leen al arrancar (variable NEGOCIO), no al compilar: ninguna página se arma de antemano
+export const dynamic = "force-dynamic";
+
+export function generateMetadata(): Metadata {
+  const { nombre, nombreApp } = negocio();
+  return {
+    title: `Turnos | ${nombre}`,
+    description: `Reservá tu turno en ${nombre}`,
+    icons: { icon: "/iconos/icon-cliente-512.png" },
+    appleWebApp: {
+      capable: true,
+      title: nombreApp.cliente,
+      statusBarStyle: "black",
+    },
+  };
+}
 
 export const viewport: Viewport = {
   width: "device-width",

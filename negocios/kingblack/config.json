@@ -1,0 +1,25 @@
+{
+  "nombre": "The King Black Barber",
+  "nombreApp": { "cliente": "King Black", "panel": "KB Panel" },
+  "estilo": "barberia",
+  "colores": {
+    "fondo": "#000000",
+    "superficie": "#121212",
+    "texto": "#f4efe3",
+    "textoSuave": "#a8a298",
+    "borde": "#2b2b2b",
+    "acento": "#ddbe41",
+    "acentoSuave": "#2b2410",
+    "sobreAcento": "#000000"
+  },
+  "tipografias": "barlow",
+  "diasVisibles": 14,
+  "horario": { "apertura": "10:00", "cierre": "20:00" },
+  "diasAtencion": [1, 2, 3, 4, 5, 6],
+  "sena": { "activa": true, "monto": 1000, "minutosParaPagar": 15 },
+  "cancelacion": { "desdeLaApp": true, "horasAntes": 2 },
+  "politica": "Podés cancelar desde la página de tu turno hasta 2 hs antes. La seña no se devuelve si cancelás.",
+  "whatsapp": "",
+  "instagram": "",
+  "reprogramacion": { "horasParaResponder": 48 }
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { NEGOCIO } from "@/lib/config";
+import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { linkWhatsApp } from "@/lib/telefono";
 import { crearCierre, type TurnoAfectado } from "./acciones";
 import { cancelar } from "../acciones";
@@ -31,7 +31,7 @@ function fechaTexto(iso: string) {
     weekday: "long",
     day: "numeric",
     month: "long",
-    timeZone: NEGOCIO.zonaHoraria,
+    timeZone: ZONA_HORARIA,
   });
 }
 
@@ -76,10 +76,12 @@ export function CierreForm({
   profesionales,
   hoy,
   puedeCerrarLocal,
+  nombreNegocio,
 }: {
   profesionales: ProfesionalOpcion[];
   hoy: string;
   puedeCerrarLocal: boolean;
+  nombreNegocio: string;
 }) {
   // null = todo el local
   const [profesionalId, setProfesionalId] = useState<number | null>(
@@ -253,7 +255,7 @@ export function CierreForm({
           </p>
           <ul className="mt-3 space-y-3">
             {guardado.afectados.map((t) => {
-              const mensaje = `Hola ${t.cliente.split(" ")[0]}! Te escribimos de ${NEGOCIO.nombre}: el ${fechaTexto(t.fecha)} no vamos a poder atenderte a las ${t.hora} hs. ¿Querés que reprogramemos tu turno?`;
+              const mensaje = `Hola ${t.cliente.split(" ")[0]}! Te escribimos de ${nombreNegocio}: el ${fechaTexto(t.fecha)} no vamos a poder atenderte a las ${t.hora} hs. ¿Querés que reprogramemos tu turno?`;
               return (
                 <li key={t.id} className="space-y-2">
                   <div className="flex items-center gap-3">

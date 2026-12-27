@@ -4,9 +4,9 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { Marca } from "@/components/Marca";
-import { APP_PANEL } from "@/lib/apps";
+import { appPanel } from "@/lib/apps";
 
-export const metadata = APP_PANEL;
+export const generateMetadata = appPanel;
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
   const session = await getServerSession(authOptions);

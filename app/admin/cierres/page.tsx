@@ -2,7 +2,8 @@ import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { query } from "@/lib/db";
-import { NEGOCIO } from "@/lib/config";
+import { negocio } from "@/lib/negocio";
+import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { CierreForm, type ProfesionalOpcion } from "./CierreForm";
 import { BotonBorrarCierre } from "./BotonBorrarCierre";
 
@@ -18,7 +19,7 @@ type Cierre = {
   dia_completo: boolean;
 };
 
-const TZ = NEGOCIO.zonaHoraria;
+const TZ = ZONA_HORARIA;
 
 function fecha(iso: string) {
   return new Date(`${iso}T12:00:00-03:00`).toLocaleDateString("es-AR", {
@@ -79,6 +80,7 @@ export default async function CierresPage() {
         profesionales={profesionales}
         hoy={hoy}
         puedeCerrarLocal={soloUsuario === null}
+        nombreNegocio={negocio().nombre}
       />
 
       <section className="mt-10">

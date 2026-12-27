@@ -2,7 +2,8 @@ import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { query } from "@/lib/db";
-import { NEGOCIO } from "@/lib/config";
+import { negocio } from "@/lib/negocio";
+import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { linkWhatsApp } from "@/lib/telefono";
 import { BotonEstado } from "./BotonEstado";
 import { BotonCancelar } from "./BotonCancelar";
@@ -34,7 +35,7 @@ type TurnoAgenda = {
   color: string;
 };
 
-const TZ = NEGOCIO.zonaHoraria;
+const TZ = ZONA_HORARIA;
 const pesos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 
 const ETIQUETA: Record<string, string> = {
@@ -273,7 +274,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
           {turnos.map((t) => {
             const cerrado = t.estado !== "confirmado" && t.estado !== "pendiente";
             const esperando = Boolean(t.responde_hasta);
-            const recordatorio = `Hola ${t.cliente.split(" ")[0]}! Te recordamos tu turno de ${t.servicio.toLowerCase()} ${cuando} a las ${t.hora} hs en ${NEGOCIO.nombre}.`;
+            const recordatorio = `Hola ${t.cliente.split(" ")[0]}! Te recordamos tu turno de ${t.servicio.toLowerCase()} ${cuando} a las ${t.hora} hs en ${negocio().nombre}.`;
             return (
               <li key={t.id}>
                 <details className="group">

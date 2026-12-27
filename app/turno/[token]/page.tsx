@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { query } from "@/lib/db";
-import { NEGOCIO } from "@/lib/config";
+import { negocio } from "@/lib/negocio";
+import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { Marca } from "@/components/Marca";
 import { reconciliarTurno } from "@/lib/pagos";
 import { Actualizar } from "./Actualizar";
@@ -12,7 +13,7 @@ import { cuando as cuandoCorto, vencerPropuestas } from "@/lib/reprogramacion";
 export const dynamic = "force-dynamic";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const TZ = NEGOCIO.zonaHoraria;
+const TZ = ZONA_HORARIA;
 const pesos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
 
 type Turno = {
@@ -53,7 +54,7 @@ async function buscarTurno(token: string) {
        JOIN profesionales p ON p.id = t.profesional_id
        LEFT JOIN profesionales pa ON pa.id = t.profesional_anterior_id
       WHERE t.token = $1`,
-    [token, NEGOCIO.sena.horasMinimasCancelacion]
+    [token, negocio().cancelacion.horasAntes]
   );
   return t;
 }
@@ -164,7 +165,7 @@ export default async function TurnoPage({
       </>
     );
   } else if (t.estado === "confirmado" && t.reprogramacion === "propuesta" && t.inicio_anterior) {
-    const quien = t.profesional_anterior ?? NEGOCIO.nombre;
+    const quien = t.profesional_anterior ?? negocio().nombre;
     contenido = (
       <>
         <Icono>!</Icono>
@@ -187,12 +188,13 @@ export default async function TurnoPage({
             servicioId={t.servicio_id}
             profesionalId={t.profesional_id}
             sena={t.sena_pagada ? pesos.format(Number(t.sena)) : null}
+            diasVisibles={negocio().diasVisibles}
           />
         </div>
       </>
     );
   } else if (t.estado === "confirmado") {
-    const texto = `Turno en ${NEGOCIO.nombre}: ${t.servicio} con ${t.profesional}, el ${cuando}.`;
+    const texto = `Turno en ${negocio().nombre}: ${t.servicio} con ${t.profesional}, el ${cuando}.`;
     contenido = (
       <>
         <Icono>✓</Icono>
@@ -219,8 +221,8 @@ export default async function TurnoPage({
             <BotonCancelar token={token} sena={t.sena_pagada ? pesos.format(Number(t.sena)) : null} />
           ) : (
             <p className="text-center text-sm text-suave">
-              Para cancelar con menos de {NEGOCIO.sena.horasMinimasCancelacion} hs de anticipación, escribile a{" "}
-              {NEGOCIO.nombre}.
+              Para cancelar con menos de {negocio().cancelacion.horasAntes} hs de anticipación, escribile a{" "}
+              {negocio().nombre}.
             </p>
           )}
         </div>
@@ -273,9 +275,9 @@ function textoCancelado(t: Turno) {
     return base;
   }
   if (t.devolucion === "hecho") {
-    return `${NEGOCIO.nombre} canceló el turno y te devolvió la seña de ${sena}. Según el medio de pago, puede tardar unos días en verse.`;
+    return `${negocio().nombre} canceló el turno y te devolvió la seña de ${sena}. Según el medio de pago, puede tardar unos días en verse.`;
   }
-  if (t.devolucion === "pendiente") return `${NEGOCIO.nombre} canceló el turno. Te estamos devolviendo la seña de ${sena}.`;
+  if (t.devolucion === "pendiente") return `${negocio().nombre} canceló el turno. Te estamos devolviendo la seña de ${sena}.`;
   if (t.cancelado_por === "cliente") {
     return t.sena_pagada ? `Cancelaste este turno. La seña de ${sena} no se devuelve.` : "Cancelaste este turno.";
   }

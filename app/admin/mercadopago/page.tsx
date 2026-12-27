@@ -2,7 +2,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { NEGOCIO } from "@/lib/config";
+import { negocio } from "@/lib/negocio";
+import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { cuentaVinculada, problemasDeConfiguracion } from "@/lib/mercadopago";
 import { BotonDesvincular } from "./BotonDesvincular";
 
@@ -18,7 +19,7 @@ const ERRORES: Record<string, string> = {
 };
 
 function fecha(d: Date) {
-  return d.toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric", timeZone: NEGOCIO.zonaHoraria });
+  return d.toLocaleDateString("es-AR", { day: "numeric", month: "long", year: "numeric", timeZone: ZONA_HORARIA });
 }
 
 export default async function MercadoPagoPage({
@@ -46,7 +47,7 @@ export default async function MercadoPagoPage({
         <h1 className="font-titulo text-[1.75rem] font-bold tracking-tight">Mercado Pago</h1>
       </div>
       <p className="px-5 pt-1 text-sm text-suave">
-        Para reservar desde la web, el cliente paga una seña de {pesos.format(NEGOCIO.sena.monto)}. La plata entra
+        Para reservar desde la web, el cliente paga una seña de {pesos.format(negocio().sena.monto)}. La plata entra
         directo a la cuenta de Mercado Pago que vincules acá.
       </p>
 

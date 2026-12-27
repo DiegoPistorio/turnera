@@ -3,11 +3,11 @@ import { notFound } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { query } from "@/lib/db";
-import { NEGOCIO } from "@/lib/config";
+import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { cuando } from "@/lib/reprogramacion";
 import { ReprogramarForm, type ProfesionalOpcion } from "./ReprogramarForm";
 
-const TZ = NEGOCIO.zonaHoraria;
+const TZ = ZONA_HORARIA;
 
 type Turno = {
   id: number;

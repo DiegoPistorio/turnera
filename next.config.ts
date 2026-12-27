@@ -8,6 +8,15 @@ const nextConfig: NextConfig = {
       { source: "/admin/peluqueros/:id", destination: "/admin/equipo/:id", permanent: true },
     ];
   },
+  // El logo y los íconos estaban sueltos en public/: las apps ya instaladas los siguen encontrando
+  async rewrites() {
+    return [
+      {
+        source: "/:archivo(logo|icon-cliente-192|icon-cliente-512|apple-icon-cliente|icon-panel-192|icon-panel-512|apple-icon-panel).png",
+        destination: "/iconos/:archivo.png",
+      },
+    ];
+  },
 };
 
 export default nextConfig;

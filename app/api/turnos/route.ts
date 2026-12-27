@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { pool, query } from "@/lib/db";
-import { NEGOCIO } from "@/lib/config";
+import { negocio } from "@/lib/negocio";
+import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { obtenerDisponibilidad, obtenerDisponibilidadCualquiera, vencerPendientes } from "@/lib/disponibilidad";
 import { crearPreferencia, cuentaVinculada } from "@/lib/mercadopago";
 
@@ -35,7 +36,7 @@ export async function POST(req: NextRequest) {
   }
 
   const inicio = new Date(inicioRaw).toISOString();
-  const fecha = new Date(inicio).toLocaleDateString("en-CA", { timeZone: NEGOCIO.zonaHoraria });
+  const fecha = new Date(inicio).toLocaleDateString("en-CA", { timeZone: ZONA_HORARIA });
 
   try {
     // Sin cuenta de Mercado Pago no se puede cobrar la seña: no se toman reservas web
@@ -85,7 +86,7 @@ export async function POST(req: NextRequest) {
                      'pendiente', $7, now() + make_interval(mins => $8::int))
              RETURNING id, token, vence_en`,
             [cliente.id, pid, servicioId, inicio, servicio.duracion_min, servicio.precio,
-             NEGOCIO.sena.monto, NEGOCIO.sena.minutosParaPagar]
+             negocio().sena.monto, negocio().sena.minutosParaPagar]
           );
           turno = t;
           break;
@@ -115,8 +116,8 @@ export async function POST(req: NextRequest) {
     try {
       const preferencia = await crearPreferencia({
         turnoToken: turno.token,
-        titulo: `Seña ${servicio.nombre} - ${NEGOCIO.nombre}`,
-        monto: NEGOCIO.sena.monto,
+        titulo: `Seña ${servicio.nombre} - ${negocio().nombre}`,
+        monto: negocio().sena.monto,
         venceEn: turno.vence_en,
       });
       await query(`UPDATE turnos SET mp_preferencia_id = $2 WHERE id = $1`, [turno.id, preferencia.id]);

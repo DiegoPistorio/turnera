@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { pool, query } from "@/lib/db";
-import { NEGOCIO } from "@/lib/config";
+import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { vencerPendientes } from "@/lib/disponibilidad";
 import { cancelarTurno, devolverPago } from "@/lib/pagos";
 import { urlPublica } from "@/lib/mercadopago";
@@ -191,7 +191,7 @@ export async function crearTurno(d: NuevoTurno): Promise<{ error?: string }> {
        INSERT INTO turnos (cliente_id, profesional_id, servicio_id, inicio, fin, precio, notas, origen)
        SELECT $1, $2, $3, x.inicio, x.inicio + make_interval(mins => $4::int), $7, $8, 'admin'
          FROM x`,
-      [cliente.id, d.profesionalId, d.servicioId, servicio.duracion_min, d.fecha, d.hora, servicio.precio, notas, NEGOCIO.zonaHoraria]
+      [cliente.id, d.profesionalId, d.servicioId, servicio.duracion_min, d.fecha, d.hora, servicio.precio, notas, ZONA_HORARIA]
     );
     await client.query("COMMIT");
   } catch (e) {

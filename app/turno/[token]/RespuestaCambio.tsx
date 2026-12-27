@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { NEGOCIO } from "@/lib/config";
+import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { aceptarCambio, elegirOtroCambio, rechazarCambio } from "./acciones";
 
 type Profesional = { id: number; nombre: string; color: string };
 type Slot = { inicio: string; hora: string };
 
-const TZ = NEGOCIO.zonaHoraria;
+const TZ = ZONA_HORARIA;
 
 function proximosDias(n: number) {
   return Array.from({ length: n }, (_, i) => {
@@ -36,11 +36,13 @@ export function RespuestaCambio({
   servicioId,
   profesionalId,
   sena,
+  diasVisibles,
 }: {
   token: string;
   servicioId: number;
   profesionalId: number; // el del horario propuesto: arranca elegido
   sena: string | null; // monto formateado si hay seña cobrada
+  diasVisibles: number;
 }) {
   const [modo, setModo] = useState<"botones" | "otro" | "cancelar">("botones");
   const [error, setError] = useState<string | null>(null);
@@ -66,6 +68,7 @@ export function RespuestaCambio({
         token={token}
         servicioId={servicioId}
         profesionalInicial={profesionalId}
+        diasVisibles={diasVisibles}
         pendiente={pendiente}
         aviso={aviso}
         onConfirmar={(prof, slot) => hacer(() => elegirOtroCambio(token, prof, slot.inicio))}
@@ -131,6 +134,7 @@ function OtroHorario({
   token,
   servicioId,
   profesionalInicial,
+  diasVisibles,
   pendiente,
   aviso,
   onConfirmar,
@@ -139,12 +143,13 @@ function OtroHorario({
   token: string;
   servicioId: number;
   profesionalInicial: number;
+  diasVisibles: number;
   pendiente: boolean;
   aviso: React.ReactNode;
   onConfirmar: (profesionalId: number, slot: Slot) => void;
   onVolver: () => void;
 }) {
-  const [dias] = useState(() => proximosDias(NEGOCIO.diasVisibles));
+  const [dias] = useState(() => proximosDias(diasVisibles));
   const [profesionales, setProfesionales] = useState<Profesional[] | null>(null);
   const [profesionalId, setProfesionalId] = useState(profesionalInicial);
   const [fecha, setFecha] = useState(dias[0].iso);

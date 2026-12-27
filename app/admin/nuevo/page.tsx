@@ -2,12 +2,12 @@ import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { query } from "@/lib/db";
-import { NEGOCIO } from "@/lib/config";
+import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { NuevoTurnoForm, type Profesional, type Servicio } from "./NuevoTurnoForm";
 
 export default async function NuevoTurnoPage({ searchParams }: { searchParams: Promise<{ fecha?: string }> }) {
   const { fecha: pedida } = await searchParams;
-  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: NEGOCIO.zonaHoraria });
+  const hoy = new Date().toLocaleDateString("en-CA", { timeZone: ZONA_HORARIA });
   const fecha = pedida && /^\d{4}-\d{2}-\d{2}$/.test(pedida) ? pedida : hoy;
 
   const session = await getServerSession(authOptions);

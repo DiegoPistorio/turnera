@@ -1,6 +1,6 @@
-import { APP_CLIENTE } from "@/lib/apps";
+import { appCliente } from "@/lib/apps";
 
-export const metadata = APP_CLIENTE;
+export const generateMetadata = appCliente;
 
 export default function TurnoLayout({ children }: { children: React.ReactNode }) {
   return children;

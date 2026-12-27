@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { query } from "@/lib/db";
-import { NEGOCIO } from "@/lib/config";
+import { ZONA_HORARIA } from "@/lib/zona-horaria";
 
 export type TurnoAfectado = {
   id: number;
@@ -52,7 +52,7 @@ export async function crearCierre(
 
   let inicioSql: string;
   let finSql: string;
-  const params: unknown[] = [d.profesionalId, d.motivo?.trim() || null, NEGOCIO.zonaHoraria, d.desde, d.hasta];
+  const params: unknown[] = [d.profesionalId, d.motivo?.trim() || null, ZONA_HORARIA, d.desde, d.hasta];
 
   if (d.diaCompleto) {
     // Desde las 00:00 del primer día hasta las 00:00 del día siguiente al último
@@ -92,7 +92,7 @@ export async function crearCierre(
         AND ($1::int IS NULL OR t.profesional_id = $1)
         AND tstzrange(t.inicio, t.fin, '[)') && tstzrange($2, $3, '[)')
       ORDER BY t.inicio`,
-    [d.profesionalId, cierre.inicio, cierre.fin, NEGOCIO.zonaHoraria]
+    [d.profesionalId, cierre.inicio, cierre.fin, ZONA_HORARIA]
   );
 
   revalidatePath("/admin/cierres");

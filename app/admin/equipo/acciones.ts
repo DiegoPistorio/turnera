@@ -5,7 +5,7 @@ import { getServerSession } from "next-auth";
 import bcrypt from "bcryptjs";
 import { authOptions } from "@/lib/auth";
 import { pool } from "@/lib/db";
-import { NEGOCIO } from "@/lib/config";
+import { negocio } from "@/lib/negocio";
 
 export type DatosProfesional = {
   id: number | null; // null = nuevo
@@ -34,7 +34,7 @@ export async function guardarProfesional(d: DatosProfesional): Promise<{ error?:
   const email = d.email.trim().toLowerCase();
   if (nombre.length < 2) return { error: "Ingresá el nombre." };
   if (!/^#[0-9a-f]{6}$/i.test(d.color)) return { error: "Elegí un color." };
-  const dias = [...new Set(d.dias)].filter((x) => NEGOCIO.diasAtencion.includes(x));
+  const dias = [...new Set(d.dias)].filter((x) => negocio().diasAtencion.includes(x));
   if (d.activo && dias.length === 0) return { error: "Marcá al menos un día de trabajo." };
   if (d.acceso && !/^\S+@\S+\.\S+$/.test(email)) return { error: "Ingresá un email válido para el acceso." };
   if (d.password && d.password.length < 8) return { error: "La contraseña tiene que tener al menos 8 caracteres." };
@@ -67,7 +67,7 @@ export async function guardarProfesional(d: DatosProfesional): Promise<{ error?:
       await client.query(
         `INSERT INTO horarios (profesional_id, dia_semana, hora_inicio, hora_fin)
          SELECT $1, unnest($2::smallint[]), $3::time, $4::time`,
-        [id, dias, NEGOCIO.horario.apertura, NEGOCIO.horario.cierre]
+        [id, dias, negocio().horario.apertura, negocio().horario.cierre]
       );
     }
 

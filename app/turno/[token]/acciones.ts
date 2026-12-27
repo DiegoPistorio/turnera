@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { query } from "@/lib/db";
-import { NEGOCIO } from "@/lib/config";
+import { negocio } from "@/lib/negocio";
 import { cancelarTurno } from "@/lib/pagos";
 import { aceptarPropuesta, elegirOtroHorario, rechazarPropuesta } from "@/lib/reprogramacion";
 
@@ -21,10 +21,10 @@ export async function cancelarPorCliente(token: string): Promise<{ error?: strin
   // Con un cambio de horario sin responder, cancelar va por rechazarCambio (que devuelve la seña)
   if (t.reprogramacion === "propuesta") return { error: "Respondé primero el cambio de horario." };
 
-  const h = NEGOCIO.sena.horasMinimasCancelacion;
+  const h = negocio().cancelacion.horasAntes;
   const r = await cancelarTurno(t.id, "cliente", { horasAntes: h });
   if (r.error === "Ya pasó el plazo para cancelar.") {
-    return { error: `Solo se puede cancelar hasta ${h} ${h === 1 ? "hora" : "horas"} antes. Escribile a ${NEGOCIO.nombre}.` };
+    return { error: `Solo se puede cancelar hasta ${h} ${h === 1 ? "hora" : "horas"} antes. Escribile a ${negocio().nombre}.` };
   }
 
   revalidatePath(`/turno/${token}`);

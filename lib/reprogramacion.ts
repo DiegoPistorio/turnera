@@ -1,5 +1,6 @@
 import { query } from "@/lib/db";
-import { NEGOCIO } from "@/lib/config";
+import { negocio } from "@/lib/negocio";
+import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { obtenerDisponibilidad } from "@/lib/disponibilidad";
 import { cancelarTurno } from "@/lib/pagos";
 
@@ -11,7 +12,7 @@ import { cancelarTurno } from "@/lib/pagos";
 //    la seña: el cambio no fue culpa suya.
 // 3. Si no responde a tiempo, el turno se cancela solo y también se devuelve la seña.
 
-const TZ = NEGOCIO.zonaHoraria;
+const TZ = ZONA_HORARIA;
 const HORARIO_OCUPADO = "23P01"; // la exclusion constraint: ese horario lo tomó otro turno
 
 type Resultado = { error?: string };
@@ -128,12 +129,12 @@ export async function proponerReprogramacion(
         turnoId,
         inicio,
         profesionalId,
-        NEGOCIO.reprogramacion.horasParaResponder,
-        NEGOCIO.sena.horasMinimasCancelacion,
+        negocio().reprogramacion.horasParaResponder,
+        negocio().cancelacion.horasAntes,
       ]
     );
     if (filas.length === 0) {
-      const h = NEGOCIO.sena.horasMinimasCancelacion;
+      const h = negocio().cancelacion.horasAntes;
       return { error: `El horario nuevo tiene que ser al menos ${h} ${h === 1 ? "hora" : "horas"} más adelante, para que el cliente llegue a responder.` };
     }
   } catch (e) {
@@ -175,10 +176,10 @@ export async function mensajePropuesta(token: string, urlTurno: string): Promise
 
   const pesos = new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 0 });
   const sena = Number(t.sena);
-  const quien = t.anterior ?? NEGOCIO.nombre;
+  const quien = t.anterior ?? negocio().nombre;
   const nuevo = `${cuando(t.inicio)}${t.cambia_profesional ? ` con ${t.profesional}` : ""}`;
   return [
-    `Hola ${t.cliente.split(" ")[0]}! Te escribo de ${NEGOCIO.nombre}.`,
+    `Hola ${t.cliente.split(" ")[0]}! Te escribo de ${negocio().nombre}.`,
     `${quien} no va a poder atenderte el ${cuando(t.inicio_anterior)}. Te proponemos pasar tu turno de ${t.servicio.toLowerCase()} al ${nuevo}.`,
     `Entrá acá para aceptarlo, elegir otro horario o cancelarlo${sena > 0 ? ` (en ese caso te devolvemos la seña de ${pesos.format(sena)})` : ""}: ${urlTurno}`,
     `Por favor respondé antes del ${cuando(t.vence)}.`,
