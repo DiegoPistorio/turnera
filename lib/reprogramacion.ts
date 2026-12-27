@@ -110,7 +110,7 @@ export async function proponerReprogramacion(
 
   try {
     // El plazo para responder: horasParaResponder desde ahora, pero nunca más tarde que
-    // horasMinimasCancelacion antes del horario nuevo (el negocio tiene que saber a tiempo si viene)
+    // horasMinimas antes del horario nuevo (el negocio tiene que saber a tiempo si viene)
     const filas = await query<{ id: number }>(
       `UPDATE turnos t
           SET inicio = $2::timestamptz,
@@ -130,11 +130,11 @@ export async function proponerReprogramacion(
         inicio,
         profesionalId,
         negocio().reprogramacion.horasParaResponder,
-        negocio().cancelacion.horasAntes,
+        negocio().reprogramacion.horasMinimas,
       ]
     );
     if (filas.length === 0) {
-      const h = negocio().cancelacion.horasAntes;
+      const h = negocio().reprogramacion.horasMinimas;
       return { error: `El horario nuevo tiene que ser al menos ${h} ${h === 1 ? "hora" : "horas"} más adelante, para que el cliente llegue a responder.` };
     }
   } catch (e) {

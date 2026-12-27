@@ -21,5 +21,5 @@
   "politica": "Podés cancelar hasta 24 hs antes. La seña no se devuelve si cancelás.",
   "whatsapp": "",
   "instagram": "",
-  "reprogramacion": { "horasParaResponder": 48 }
+  "reprogramacion": { "horasParaResponder": 48, "horasMinimas": 2 }
 }

@@ -56,8 +56,11 @@ export type Negocio = {
   whatsapp: string; // vacío si todavía no se cargó
   instagram: string;
   // Cuando el negocio propone otro horario, el cliente tiene este plazo para responder (y siempre
-  // hasta `cancelacion.horasAntes` antes del horario propuesto). Si no responde, se cancela y se devuelve la seña.
-  reprogramacion: { horasParaResponder: number };
+  // hasta `horasMinimas` antes del horario propuesto). Si no responde, se cancela y se devuelve la seña.
+  reprogramacion: {
+    horasParaResponder: number;
+    horasMinimas: number; // el horario propuesto tiene que estar al menos a estas horas, para que llegue a responder
+  };
 };
 
 const COLOR = /^#[0-9a-f]{6}$/i;
@@ -133,7 +136,10 @@ function validar(datos: unknown): string[] {
   texto(d, "whatsapp", "whatsapp", true);
   texto(d, "instagram", "instagram", true);
   const reprogramacion = grupo("reprogramacion");
-  if (reprogramacion) numero(reprogramacion, "horasParaResponder", "reprogramacion.horasParaResponder", 1);
+  if (reprogramacion) {
+    numero(reprogramacion, "horasParaResponder", "reprogramacion.horasParaResponder", 1);
+    numero(reprogramacion, "horasMinimas", "reprogramacion.horasMinimas", 0);
+  }
 
   return errores;
 }
