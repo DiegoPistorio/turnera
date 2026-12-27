@@ -136,9 +136,9 @@ export function Reserva({
       });
       const d = await r.json();
       if (r.ok) {
-        // El turno quedó guardado: a pagar la seña. Mercado Pago lo devuelve a /turno/<token>.
-        // El botón queda en "Yendo a Mercado Pago…" hasta que cambie la página.
-        window.location.assign(d.pagoUrl);
+        // El turno quedó guardado: a pagar la seña (Mercado Pago lo devuelve a /turno/<token>),
+        // o directo a /turno/<token> si no hay seña. El botón queda deshabilitado hasta que cambie la página.
+        window.location.assign(d.url);
         return;
       }
       if (r.status === 409) {
@@ -338,19 +338,25 @@ export function Reserva({
             </dd>
             <dt className="text-suave">Precio</dt>
             <dd className="text-right font-semibold tabular-nums">{pesos.format(Number(servicio.precio))}</dd>
-            <dt className="mt-2 border-t border-acento/20 pt-2 font-semibold">Seña ahora</dt>
-            <dd className="mt-2 border-t border-acento/20 pt-2 text-right font-semibold tabular-nums text-acento">
-              {pesos.format(sena.monto)}
-            </dd>
-            <dt className="text-suave">Resto a pagar el día del turno</dt>
-            <dd className="text-right font-semibold tabular-nums">
-              {pesos.format(Math.max(Number(servicio.precio) - sena.monto, 0))}
-            </dd>
+            {sena.activa && (
+              <>
+                <dt className="mt-2 border-t border-acento/20 pt-2 font-semibold">Seña ahora</dt>
+                <dd className="mt-2 border-t border-acento/20 pt-2 text-right font-semibold tabular-nums text-acento">
+                  {pesos.format(sena.monto)}
+                </dd>
+                <dt className="text-suave">Resto a pagar el día del turno</dt>
+                <dd className="text-right font-semibold tabular-nums">
+                  {pesos.format(Math.max(Number(servicio.precio) - sena.monto, 0))}
+                </dd>
+              </>
+            )}
           </dl>
-          <p className="mt-3 text-sm leading-relaxed text-suave">
-            Para confirmar el turno pagás una seña con Mercado Pago. Tenés {sena.minutosParaPagar} minutos;
-            si no, el horario se libera. Si cancelás, la seña no se devuelve.
-          </p>
+          {sena.activa && (
+            <p className="mt-3 text-sm leading-relaxed text-suave">
+              Para confirmar el turno pagás una seña con Mercado Pago. Tenés {sena.minutosParaPagar} minutos;
+              si no, el horario se libera. Si cancelás, la seña no se devuelve.
+            </p>
+          )}
 
           <label className="mt-6 block">
             <span className="text-sm font-medium">Nombre y apellido</span>
@@ -386,7 +392,13 @@ export function Reserva({
               disabled={enviando}
               className="mx-auto block h-14 w-full max-w-md rounded-2xl bg-acento text-lg font-semibold text-sobre-acento transition-transform active:scale-[0.98] disabled:opacity-60"
             >
-              {enviando ? "Yendo a Mercado Pago…" : `Pagar seña ${pesos.format(sena.monto)}`}
+              {sena.activa
+                ? enviando
+                  ? "Yendo a Mercado Pago…"
+                  : `Pagar seña ${pesos.format(sena.monto)}`
+                : enviando
+                  ? "Reservando…"
+                  : "Confirmar turno"}
             </button>
           </div>
         </section>

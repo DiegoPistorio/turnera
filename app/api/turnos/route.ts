@@ -11,8 +11,9 @@ const error = (mensaje: string, status: number) => NextResponse.json({ error: me
 
 // POST /api/turnos → crea un turno desde la reserva pública
 // body: { servicioId, profesionalId (0 = el primero disponible), inicio (ISO), nombre, telefono }
-// El turno queda "pendiente" y guarda el horario hasta que se pague la seña o venza el plazo.
-// Responde { token, pagoUrl }: el cliente sigue a Mercado Pago y vuelve a /turno/<token>.
+// Con seña, el turno queda "pendiente" y guarda el horario hasta que se pague o venza el plazo.
+// Responde { token, url }: el cliente sigue a Mercado Pago y vuelve a /turno/<token>.
+// Sin seña (config del negocio), el turno queda confirmado y url es directamente /turno/<token>.
 export async function POST(req: NextRequest) {
   let body: Record<string, unknown>;
   try {
@@ -37,10 +38,11 @@ export async function POST(req: NextRequest) {
 
   const inicio = new Date(inicioRaw).toISOString();
   const fecha = new Date(inicio).toLocaleDateString("en-CA", { timeZone: ZONA_HORARIA });
+  const { sena } = negocio();
 
   try {
     // Sin cuenta de Mercado Pago no se puede cobrar la seña: no se toman reservas web
-    if (!(await cuentaVinculada())) {
+    if (sena.activa && !(await cuentaVinculada())) {
       return error("Las reservas online no están disponibles en este momento. Escribinos por WhatsApp.", 503);
     }
 
@@ -64,8 +66,8 @@ export async function POST(req: NextRequest) {
     );
     if (!servicio) return error("El servicio no existe.", 400);
 
-    // 2. Guardar cliente y turno pendiente en una transacción
-    let turno: { id: number; token: string; vence_en: Date } | null = null;
+    // 2. Guardar cliente y turno (pendiente de seña, o confirmado si no hay seña) en una transacción
+    let turno: { id: number; token: string; vence_en: Date | null } | null = null; // vence_en: null si no hay seña
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
@@ -83,10 +85,11 @@ export async function POST(req: NextRequest) {
             `INSERT INTO turnos (cliente_id, profesional_id, servicio_id, inicio, fin, precio, origen,
                                  estado, sena, vence_en)
              VALUES ($1, $2, $3, $4::timestamptz, $4::timestamptz + make_interval(mins => $5::int), $6, 'web',
-                     'pendiente', $7, now() + make_interval(mins => $8::int))
+                     CASE WHEN $9 THEN 'pendiente' ELSE 'confirmado' END::estado_turno, $7,
+                     CASE WHEN $9 THEN now() + make_interval(mins => $8::int) END)
              RETURNING id, token, vence_en`,
             [cliente.id, pid, servicioId, inicio, servicio.duracion_min, servicio.precio,
-             negocio().sena.monto, negocio().sena.minutosParaPagar]
+             sena.activa ? sena.monto : 0, sena.minutosParaPagar, sena.activa]
           );
           turno = t;
           break;
@@ -112,16 +115,20 @@ export async function POST(req: NextRequest) {
       client.release();
     }
 
+    if (!sena.activa) {
+      return NextResponse.json({ token: turno.token, url: `/turno/${turno.token}` }, { status: 201 });
+    }
+
     // 3. Preferencia de pago en Mercado Pago (con la cuenta del negocio)
     try {
       const preferencia = await crearPreferencia({
         turnoToken: turno.token,
         titulo: `Seña ${servicio.nombre} - ${negocio().nombre}`,
-        monto: negocio().sena.monto,
-        venceEn: turno.vence_en,
+        monto: sena.monto,
+        venceEn: turno.vence_en!,
       });
       await query(`UPDATE turnos SET mp_preferencia_id = $2 WHERE id = $1`, [turno.id, preferencia.id]);
-      return NextResponse.json({ token: turno.token, pagoUrl: preferencia.initPoint }, { status: 201 });
+      return NextResponse.json({ token: turno.token, url: preferencia.initPoint }, { status: 201 });
     } catch (e) {
       // Sin link de pago el turno no se puede confirmar: se libera el horario enseguida
       console.error("No se pudo crear la preferencia de Mercado Pago:", e);

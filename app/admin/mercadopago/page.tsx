@@ -47,8 +47,9 @@ export default async function MercadoPagoPage({
         <h1 className="font-titulo text-[1.75rem] font-bold tracking-tight">Mercado Pago</h1>
       </div>
       <p className="px-5 pt-1 text-sm text-suave">
-        Para reservar desde la web, el cliente paga una seña de {pesos.format(negocio().sena.monto)}. La plata entra
-        directo a la cuenta de Mercado Pago que vincules acá.
+        {negocio().sena.activa
+          ? `Para reservar desde la web, el cliente paga una seña de ${pesos.format(negocio().sena.monto)}. La plata entra directo a la cuenta de Mercado Pago que vincules acá.`
+          : "Hoy las reservas web no piden seña: el turno queda confirmado al reservar. Para cobrar una seña hay que activarla en la configuración del negocio."}
       </p>
 
       {vinculada && (
