@@ -19,6 +19,7 @@ type TurnoAgenda = {
   estado: string;
   precio: string;
   notas: string | null;
+  comentario: string | null; // lo que escribió el cliente al reservar
   sena: string;
   sena_pagada: boolean;
   devolucion: "pendiente" | "hecho" | "error" | null;
@@ -56,7 +57,7 @@ const ESTILO: Record<string, string> = {
 };
 
 const SQL = `
-  SELECT t.id, t.estado, t.precio, t.notas, t.sena, t.cancelado_por, t.token, t.reprogramacion,
+  SELECT t.id, t.estado, t.precio, t.notas, t.comentario, t.sena, t.cancelado_por, t.token, t.reprogramacion,
          to_char(t.inicio_anterior AT TIME ZONE $2, 'DD/MM HH24:MI') AS anterior,
          pa.nombre AS profesional_anterior,
          CASE WHEN t.reprogramacion = 'propuesta' AND t.estado = 'confirmado'
@@ -308,6 +309,12 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                       {t.sena_pagada && `, ${pesos.format(Number(t.sena))} de seña`}, celular {t.telefono}
                     </p>
                     {t.notas && <p className="rounded-xl bg-fondo px-3 py-2 text-sm">{t.notas}</p>}
+                    {t.comentario && (
+                      <p className="rounded-xl bg-fondo px-3 py-2 text-sm">
+                        <span className="text-suave">Comentario del cliente: </span>
+                        {t.comentario}
+                      </p>
+                    )}
                     {t.anterior && t.reprogramacion && (
                       <p className="text-sm text-suave">
                         {esperando

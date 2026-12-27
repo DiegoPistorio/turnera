@@ -10,7 +10,7 @@ export const dynamic = "force-dynamic";
 const error = (mensaje: string, status: number) => NextResponse.json({ error: mensaje }, { status });
 
 // POST /api/turnos → crea un turno desde la reserva pública
-// body: { servicioId, profesionalId (0 = el primero disponible), inicio (ISO), nombre, telefono }
+// body: { servicioId, profesionalId (0 = el primero disponible), inicio (ISO), nombre, telefono, comentario? }
 // Con seña, el turno queda "pendiente" y guarda el horario hasta que se pague o venza el plazo.
 // Responde { token, url }: el cliente sigue a Mercado Pago y vuelve a /turno/<token>.
 // Sin seña (config del negocio), el turno queda confirmado y url es directamente /turno/<token>.
@@ -27,6 +27,8 @@ export async function POST(req: NextRequest) {
   const inicioRaw = String(body.inicio ?? "");
   const nombre = String(body.nombre ?? "").trim();
   const telefono = String(body.telefono ?? "").replace(/\D/g, "");
+  // Solo si el negocio lo pide en la reserva (config reserva.comentario)
+  const comentario = negocio().reserva.comentario ? String(body.comentario ?? "").trim() || null : null;
 
   if (!servicioId || !Number.isInteger(profesionalId) || Number.isNaN(Date.parse(inicioRaw))) {
     return error("Faltan datos del turno", 400);
@@ -35,6 +37,7 @@ export async function POST(req: NextRequest) {
   if (telefono.length < 8 || telefono.length > 15) {
     return error("Ingresá tu celular con característica, por ejemplo 11 2345 6789.", 400);
   }
+  if (comentario && comentario.length > 300) return error("El comentario puede tener hasta 300 caracteres.", 400);
 
   const inicio = new Date(inicioRaw).toISOString();
   const fecha = new Date(inicio).toLocaleDateString("en-CA", { timeZone: ZONA_HORARIA });
@@ -83,13 +86,13 @@ export async function POST(req: NextRequest) {
         try {
           const { rows: [t] } = await client.query(
             `INSERT INTO turnos (cliente_id, profesional_id, servicio_id, inicio, fin, precio, origen,
-                                 estado, sena, vence_en)
+                                 estado, sena, vence_en, comentario)
              VALUES ($1, $2, $3, $4::timestamptz, $4::timestamptz + make_interval(mins => $5::int), $6, 'web',
                      CASE WHEN $9 THEN 'pendiente' ELSE 'confirmado' END::estado_turno, $7,
-                     CASE WHEN $9 THEN now() + make_interval(mins => $8::int) END)
+                     CASE WHEN $9 THEN now() + make_interval(mins => $8::int) END, $10)
              RETURNING id, token, vence_en`,
             [cliente.id, pid, servicioId, inicio, servicio.duracion_min, servicio.precio,
-             sena.activa ? sena.monto : 0, sena.minutosParaPagar, sena.activa]
+             sena.activa ? sena.monto : 0, sena.minutosParaPagar, sena.activa, comentario]
           );
           turno = t;
           break;
