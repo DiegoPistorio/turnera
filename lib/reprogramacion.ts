@@ -30,10 +30,11 @@ export async function vencerPropuestas() {
   }
 }
 
-// El horario elegido tiene que ser uno de los libres de ese profesional (sin contar el propio turno)
-async function horarioLibre(profesionalId: number, servicioId: number, token: string, inicio: Date) {
+// El horario elegido tiene que ser uno de los libres de ese profesional (sin contar el propio turno).
+// El panel ofrece horarios cada 15 minutos; el cliente, con el intervalo de la reserva.
+async function horarioLibre(profesionalId: number, servicioId: number, token: string, inicio: Date, intervaloMinutos = 15) {
   const fecha = inicio.toLocaleDateString("en-CA", { timeZone: TZ });
-  const libres = await obtenerDisponibilidad(profesionalId, servicioId, fecha, token);
+  const libres = await obtenerDisponibilidad(profesionalId, servicioId, fecha, token, intervaloMinutos);
   return libres.some((s) => s.inicio === inicio.toISOString());
 }
 
@@ -216,7 +217,7 @@ export async function elegirOtroHorario(token: string, profesionalId: number, in
   );
   if (!t) return { error: "Este cambio de horario ya no está esperando respuesta." };
   if (!(await profesionalValido(profesionalId, t.servicio_id))) return { error: "Elegí otro profesional." };
-  if (!(await horarioLibre(profesionalId, t.servicio_id, token, inicio))) {
+  if (!(await horarioLibre(profesionalId, t.servicio_id, token, inicio, negocio().reserva.intervaloMinutos))) {
     return { error: "Ese horario ya no está libre. Elegí otro." };
   }
 

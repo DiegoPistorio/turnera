@@ -10,7 +10,8 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // GET /api/disponibilidad?profesional=1&servicio=2&fecha=2026-10-01
 // profesional=0 significa "el primero disponible"
 // turno=<token> (opcional): al reprogramar, el horario actual de ese turno no cuenta como ocupado
-// para=reserva (opcional): la reserva del cliente, con el intervalo del config; si no, cada 15 minutos (panel)
+// para=reserva (opcional): el cliente (reserva y elegir otro horario), con el intervalo del config; si no, cada
+// 15 minutos (panel)
 export async function GET(req: NextRequest) {
   const p = req.nextUrl.searchParams;
   const profesional = Number(p.get("profesional"));

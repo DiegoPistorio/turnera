@@ -172,7 +172,7 @@ function OtroHorario({
     let cancelado = false;
     setSlots(null);
     setSlot(null);
-    fetch(`/api/disponibilidad?profesional=${profesionalId}&servicio=${servicioId}&fecha=${fecha}&turno=${token}`)
+    fetch(`/api/disponibilidad?profesional=${profesionalId}&servicio=${servicioId}&fecha=${fecha}&turno=${token}&para=reserva`)
       .then((r) => r.json())
       .then((d) => !cancelado && setSlots(d.slots ?? []))
       .catch(() => !cancelado && setSlots([]));
