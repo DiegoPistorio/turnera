@@ -32,7 +32,8 @@ CREATE TABLE servicios (
   descripcion  TEXT,
   duracion_min INT NOT NULL CHECK (duracion_min > 0 AND duracion_min % 15 = 0),
   precio       NUMERIC(12,2) NOT NULL CHECK (precio >= 0),
-  activo       BOOLEAN NOT NULL DEFAULT true
+  activo       BOOLEAN NOT NULL DEFAULT true,
+  categoria    TEXT  -- agrupa la lista en la reserva (ver db/migraciones/003-categoria-comentario.sql)
 );
 
 -- Qué servicios hace cada profesional
@@ -81,6 +82,7 @@ CREATE TABLE turnos (
   estado         estado_turno NOT NULL DEFAULT 'confirmado',
   precio         NUMERIC(12,2) NOT NULL,  -- snapshot del precio al reservar
   notas          TEXT,
+  comentario     TEXT CHECK (char_length(comentario) <= 300), -- del cliente al reservar (migración 003)
   origen         TEXT NOT NULL DEFAULT 'web' CHECK (origen IN ('web', 'admin', 'asistente')),
   sena           NUMERIC(12,2) NOT NULL DEFAULT 0 CHECK (sena >= 0), -- 0 = turno sin seña (cargado a mano)
   vence_en       TIMESTAMPTZ,  -- hasta cuándo se puede pagar la seña
