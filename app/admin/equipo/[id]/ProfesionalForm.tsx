@@ -29,6 +29,8 @@ const DIAS = [
   { n: 0, corto: "Dom" },
 ];
 
+const DIAS_PLURAL = ["domingos", "lunes", "martes", "miércoles", "jueves", "viernes", "sábados"];
+
 const campo =
   "mt-1.5 h-13 w-full rounded-xl border border-borde bg-superficie px-4 text-lg outline-none focus:border-acento focus:ring-2 focus:ring-acento/20";
 
@@ -79,11 +81,13 @@ export function ProfesionalForm({
   servicios,
   horario,
   diasAtencion,
+  diasFuera,
 }: {
   inicial: ProfesionalInicial;
   servicios: { id: number; nombre: string; activo: boolean }[];
   horario: string;
   diasAtencion: number[];
+  diasFuera: number[]; // días con horarios cargados que no están en diasAtencion: no se muestran ni se tocan
 }) {
   const router = useRouter();
   const [nombre, setNombre] = useState(inicial.nombre);
@@ -163,6 +167,17 @@ export function ProfesionalForm({
             </Chip>
           ))}
         </div>
+        {diasFuera.length > 0 && (
+          <p className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
+            También tiene horarios cargados los{" "}
+            {DIAS.filter((d) => diasFuera.includes(d.n))
+              .map((d) => DIAS_PLURAL[d.n])
+              .join(", ")
+              .replace(/, ([^,]*)$/, " y $1")}
+            , que no están entre los días de atención del negocio. Este editor no los muestra ni los cambia: al
+            guardar quedan como están.
+          </p>
+        )}
       </div>
 
       <div>

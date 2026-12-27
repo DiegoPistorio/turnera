@@ -90,6 +90,7 @@ export default async function EditarProfesionalPage({ params }: { params: Promis
         servicios={servicios}
         horario={`${negocio().horario.apertura} a ${negocio().horario.cierre}`}
         diasAtencion={negocio().diasAtencion}
+        diasFuera={inicial.dias.filter((d) => !negocio().diasAtencion.includes(d))}
       />
     </main>
   );

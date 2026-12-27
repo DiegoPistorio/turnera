@@ -61,8 +61,12 @@ export async function guardarProfesional(d: DatosProfesional): Promise<{ error?:
       usuarioId = rows[0].usuario_id;
     }
 
-    // 2. Días de trabajo: una franja por día con el horario fijo del local
-    await client.query(`DELETE FROM horarios WHERE profesional_id = $1`, [id]);
+    // 2. Días de trabajo: una franja por día con el horario fijo del local. Solo se rehacen los días que muestra
+    // el editor (diasAtencion del config): los horarios de otros días se conservan, nunca se borran sin aviso.
+    await client.query(`DELETE FROM horarios WHERE profesional_id = $1 AND dia_semana = ANY($2::smallint[])`, [
+      id,
+      negocio().diasAtencion,
+    ]);
     if (dias.length > 0) {
       await client.query(
         `INSERT INTO horarios (profesional_id, dia_semana, hora_inicio, hora_fin)
