@@ -86,7 +86,9 @@ app/              Páginas y rutas (Next.js App Router)
 components/       Componentes compartidos
 lib/              Datos del negocio (config.ts), base, disponibilidad, pagos, Mercado Pago
 db/               Schema, datos de ejemplo y migraciones
-clientes/         Formato de la ficha para dar de alta un negocio y fichas por cliente
+clientes/         Formato de la ficha para dar de alta un negocio (las fichas van en un repo privado aparte)
+docs/             Planes de trabajo
+.claude/skills/   Skills para Claude Code: demo personalizada y alta de cliente
 scripts/          Crear usuario admin, validar fichas
 public/           Logo, íconos y manifiestos de las apps instalables
 ```

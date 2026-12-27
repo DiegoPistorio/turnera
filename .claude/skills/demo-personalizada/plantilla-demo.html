@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>__NOMBRE__ · Turnos online</title>
+<meta name="theme-color" content="#0e0c0a">
+<link rel="icon" href="data:image/webp;base64,__LOGO__">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Cormorant+Garamond:wght@500;600;700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0e0c0a;--sup:#1a1612;--sup2:#221d17;--ink:#f3ead8;--suave:#b5a78c;--borde:#2f2820;--oro:#d4af6a;--oro2:#f0d9a4;--oro-s:#2c2416;--sobre:#1a1206;--peligro:#ff7a6b;--peligro-s:#3a1a16;--ok:#7fd3a0;--ok-s:#13281c;--warn:#f2c14e;--warn-s:#33280f;
+  --tit:"Cormorant Garamond",Georgia,serif;--caps:Cinzel,Georgia,serif;--txt:Jost,system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#070605;color:var(--ink);font:16px/1.5 var(--txt);overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--oro2);outline-offset:2px}
+h1,h2,h3{margin:0;line-height:1.05;font-family:var(--tit);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.demo{background:#000;border-bottom:1px solid var(--borde);color:var(--ink);padding:12px max(16px,env(safe-area-inset-left)) 12px max(16px,env(safe-area-inset-right));padding-top:max(12px,env(safe-area-inset-top))}
+.demo-in{max-width:1100px;margin:0 auto;display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between}
+.demo p{margin:0;font-size:14px;color:var(--suave)}
+.demo strong{color:var(--ink);font-weight:600}
+.seg{display:flex;background:var(--sup);border-radius:12px;padding:4px;gap:4px;border:1px solid var(--borde)}
+.seg button{border:0;background:none;color:var(--suave);padding:10px 16px;border-radius:9px;font-weight:600;min-height:44px}
+.seg button[aria-pressed=true]{background:var(--oro);color:var(--sobre)}
+.reset{border:1px solid var(--borde);background:none;color:var(--suave);border-radius:10px;padding:10px 14px;min-height:44px;font-size:14px}
+
+.escena{display:flex;justify-content:center;padding:clamp(0px,3vw,32px) 0}
+.tel{width:100%;max-width:440px;background:var(--bg);min-height:calc(100dvh - 76px);position:relative;display:flex;flex-direction:column}
+@media(min-width:600px){.tel{border-radius:28px;box-shadow:0 20px 60px rgb(0 0 0/.5),0 0 0 1px rgb(212 175 106/.15);min-height:780px;overflow:clip}}
+.top{padding:14px 20px 12px;border-bottom:1px solid var(--borde);display:flex;align-items:center;gap:12px;position:sticky;top:0;background:rgb(14 12 10/.94);backdrop-filter:blur(8px);z-index:3}
+.marca{display:flex;align-items:center;gap:12px;flex:1}
+.marca img{width:42px;height:42px;border-radius:50%;flex:none;box-shadow:0 0 0 1px rgb(212 175 106/.35)}
+.marca span{display:flex;flex-direction:column;line-height:1.15}
+.marca b{font-family:var(--caps);font-weight:600;font-size:17px;letter-spacing:.12em;color:var(--oro2)}
+.marca small{font-family:var(--caps);font-size:10px;letter-spacing:.2em;color:var(--suave)}
+.cuerpo{flex:1;padding:0 0 120px}
+.pie{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--borde);padding:12px 20px max(12px,env(safe-area-inset-bottom));z-index:3}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border:0;border-radius:16px;background:linear-gradient(135deg,#e6c887,#c49a4e);color:var(--sobre);font-weight:600;font-size:17px;text-decoration:none;letter-spacing:.01em}
+.btn.sec{background:var(--bg);color:var(--ink);border:1px solid var(--borde)}
+.btn:disabled{opacity:.45}
+.atras{border:0;background:none;font-size:30px;line-height:1;width:44px;height:44px;margin-left:-12px;border-radius:50%;color:var(--oro2)}
+.titulo{padding:22px 20px 6px}
+.titulo h1{font-size:36px;letter-spacing:-.2px}
+.titulo p{margin:6px 0 0;color:var(--suave);font-size:15px}
+.pasos{display:flex;gap:6px;padding:14px 20px 18px}
+.pasos span{height:4px;flex:1;border-radius:4px;background:var(--borde)}
+.pasos span.on{background:linear-gradient(90deg,#c49a4e,#f0d9a4)}
+.lista{list-style:none;margin:0;padding:0;border-top:1px solid var(--borde)}
+.lista>li{border-bottom:1px solid var(--borde)}
+.fila{display:flex;align-items:center;gap:14px;width:100%;padding:16px 20px;border:0;background:none;text-align:left;min-height:64px}
+.fila:active{background:var(--sup)}
+.fila:disabled{opacity:.45}
+.fila b{display:block;font-size:17px;font-weight:500}
+.fila small{display:block;color:var(--suave);font-size:14px}
+.precio{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--oro2)}
+.ico{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;flex:none;border:1px solid rgb(212 175 106/.5);color:var(--oro);font-family:var(--caps);font-size:15px}
+.dias{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:0 20px 6px;scrollbar-width:none}
+.dias::-webkit-scrollbar{display:none}
+.dia{flex:none;width:62px;scroll-snap-align:start;border:1px solid var(--borde);background:var(--bg);border-radius:16px;padding:8px 0;display:flex;flex-direction:column;align-items:center}
+.dia small{font-size:13px;color:var(--suave)}
+.dia b{font-size:20px;font-variant-numeric:tabular-nums;font-weight:500}
+.dia[aria-pressed=true]{background:var(--oro);border-color:var(--oro);color:var(--sobre)}
+.dia[aria-pressed=true] small{color:inherit}
+.dia:disabled{opacity:.3}
+.nota{padding:14px 20px 0;color:var(--suave);font-size:15px}
+.grupo{padding:16px 20px 0}
+.grupo h3{font-family:var(--txt);font-size:14px;font-weight:500;color:var(--suave);margin-bottom:8px}
+.chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.chip{min-height:46px;border:1px solid var(--borde);background:var(--bg);border-radius:12px;font-weight:500;font-variant-numeric:tabular-nums}
+.vacio{margin:16px 20px;border:1px dashed var(--borde);border-radius:16px;padding:28px 18px;text-align:center;color:var(--suave)}
+.resumen{margin:0 20px;background:var(--sup);border:1px solid var(--borde);border-radius:18px;padding:16px;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+.resumen dt{color:var(--suave)}
+.resumen dd{margin:0;text-align:right;font-weight:500}
+.resumen .sena{grid-column:1/-1;border-top:1px solid var(--borde);margin-top:6px;padding-top:10px;display:flex;justify-content:space-between;font-weight:600;color:var(--oro2)}
+.campo{display:block;padding:16px 20px 0}
+.campo span{font-size:14px;font-weight:500}
+.campo input,.campo select{display:block;width:100%;margin-top:6px;height:52px;border:1px solid var(--borde);border-radius:14px;background:var(--sup);padding:0 14px;font-size:17px}
+.aviso{margin:14px 20px 0;padding:12px 14px;border-radius:12px;background:var(--peligro-s);color:var(--peligro);font-weight:500;font-size:15px}
+.muestra{padding:10px 20px 0;font-size:13px;color:var(--suave)}
+
+.capa{position:fixed;inset:0;background:rgb(0 0 0/.6);display:flex;align-items:flex-end;justify-content:center;z-index:20}
+.hoja{background:var(--bg);width:100%;max-width:440px;border-radius:24px 24px 0 0;border-top:1px solid var(--borde);padding:22px 20px max(20px,env(safe-area-inset-bottom))}
+.hoja h2{font-size:28px}
+.hoja p{color:var(--suave);margin:8px 0 0}
+.monto{font-size:44px;font-weight:600;margin:18px 0 4px;font-variant-numeric:tabular-nums;color:var(--oro2)}
+.hoja .btn{margin-top:18px}
+.hoja .cancel{margin-top:8px}
+
+.tabs{display:flex;gap:6px;padding:12px 20px 0;overflow-x:auto}
+.tabs button{border:1px solid var(--borde);background:var(--bg);border-radius:999px;padding:9px 16px;font-weight:500;min-height:44px;flex:none}
+.tabs button[aria-pressed=true]{background:var(--oro);color:var(--sobre);border-color:var(--oro)}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:18px 20px 4px}
+.nav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--borde);background:var(--bg);font-size:24px;line-height:1;color:var(--oro2)}
+.nav div{text-align:center}
+.nav h2{font-size:30px}
+.nav small{color:var(--suave)}
+.lugar{display:flex;justify-content:center;padding:6px 20px 0}
+.lugar span{display:inline-flex;align-items:center;gap:6px;border:1px solid rgb(212 175 106/.4);color:var(--oro2);border-radius:999px;padding:4px 12px;font-size:13px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:12px 20px 0}
+.kpi{background:var(--sup);border:1px solid var(--borde);border-radius:14px;padding:12px 14px}
+.kpi b{display:block;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--suave);font-size:13px}
+.agenda{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--borde)}
+.agenda>li{border-bottom:1px solid var(--borde)}
+.turno{display:flex;gap:12px;width:100%;border:0;background:none;padding:12px 20px;text-align:left;align-items:stretch}
+.hora{width:50px;flex:none}
+.hora b{display:block;font-size:17px;font-weight:500;font-variant-numeric:tabular-nums}
+.hora small{color:var(--suave);font-size:13px;font-variant-numeric:tabular-nums}
+.barra{width:3px;border-radius:3px;flex:none;background:var(--oro)}
+.quien{flex:1}
+.quien b{display:block;font-size:17px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.quien small{display:block;color:var(--suave);font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.est{align-self:flex-start;font-size:12px;font-weight:600;padding:4px 9px;border-radius:999px;white-space:nowrap}
+.e-confirmado{background:var(--oro-s);color:var(--oro2)}
+.e-atendido{background:var(--ok-s);color:var(--ok)}
+.e-ausente{background:var(--warn-s);color:var(--warn)}
+.e-cancelado{background:var(--sup);color:var(--suave)}
+.tachado b{text-decoration:line-through;opacity:.55}
+.nuevo{display:inline-block;margin-left:6px;font-size:11px;font-weight:600;background:var(--oro);color:var(--sobre);border-radius:6px;padding:1px 6px;vertical-align:middle}
+.detalle{padding:0 20px 14px 85px;display:grid;gap:10px}
+.detalle p{margin:0;color:var(--suave);font-size:14px}
+.acc{display:flex;flex-wrap:wrap;gap:8px}
+.acc button,.acc a{min-height:42px;border:1px solid var(--borde);background:var(--bg);border-radius:12px;padding:0 14px;font-weight:500;font-size:14px;display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
+.acc .wa{background:var(--oro);color:var(--sobre);border-color:var(--oro)}
+.acc .peligro{color:var(--peligro);border-color:var(--peligro)}
+.serv{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px 12px;padding:14px 20px;align-items:center}
+.serv b{font-size:17px;font-weight:500}
+.serv small{color:var(--suave);font-size:14px;display:block}
+.serv label.p{position:relative}
+.serv label.p input{width:100%;height:46px;border:1px solid var(--borde);border-radius:12px;background:var(--sup);padding:0 10px 0 24px;font-size:16px;font-variant-numeric:tabular-nums}
+.serv label.p::before{content:"$";position:absolute;left:10px;top:50%;transform:translateY(-50%);color:var(--suave)}
+.sw{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:14px;color:var(--suave)}
+.sw input{width:22px;height:22px;accent-color:var(--oro)}
+.secc{padding:18px 20px 0}
+.secc h3{font-size:24px}
+.secc p{margin:4px 0 0;color:var(--suave);font-size:14px}
+.semana{margin:12px 20px 0;border:1px solid var(--borde);border-radius:16px;overflow:hidden}
+.semana div{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border-bottom:1px solid var(--borde);font-size:15px}
+.semana div:last-child{border-bottom:0}
+.semana span{color:var(--suave);text-align:right}
+.sem-fila{flex-wrap:wrap;align-items:center}
+.sem-fila b{font-weight:500;flex:1 0 90px}
+.sem-fila select{height:40px;border:1px solid var(--borde);border-radius:10px;background:var(--sup);padding:0 8px;font-size:15px}
+.semana .rango{display:flex;align-items:center;gap:6px;flex:1 0 100%;justify-content:flex-end;color:var(--suave)}
+.cierre{display:flex;align-items:center;gap:12px;padding:12px 20px}
+.cierre div{flex:1}
+.cierre b{display:block;font-weight:500}
+.cierre small{color:var(--suave);font-size:14px}
+.cierre button{min-height:42px;border:1px solid var(--peligro);color:var(--peligro);background:var(--bg);border-radius:12px;padding:0 14px;font-weight:500}
+.cta{margin:24px 20px 0;padding:18px;border-radius:18px;background:var(--oro-s);border:1px solid rgb(212 175 106/.35)}
+.cta b{display:block;font-size:18px;font-weight:600;color:var(--oro2)}
+.cta p{margin:6px 0 0;font-size:15px;color:var(--suave)}
+.mis{display:flex;align-items:center;gap:12px;width:calc(100% - 40px);margin:0 20px 16px;padding:14px 16px;border:1px solid rgb(212 175 106/.45);border-radius:16px;background:var(--oro-s);text-align:left;color:var(--ink)}
+.mis span:first-child{flex:1}
+.mis b{display:block;font-weight:500;color:var(--oro2)}
+.mis small{display:block;color:var(--suave);font-size:14px}
+.mis span:last-child{font-size:26px;color:var(--oro2)}
+.hoja a.btn{text-decoration:none}
+.ok{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:30px;background:linear-gradient(135deg,#e6c887,#c49a4e);color:var(--sobre)}
+
+.cat{padding:18px 20px 8px;font-family:var(--caps);font-size:12px;letter-spacing:.18em;color:var(--oro)}
+.cat+.lista{border-top:1px solid var(--borde)}
+.contacto{display:flex;gap:8px;padding:6px 20px 0;flex-wrap:wrap}
+.contacto a{flex:1 1 140px;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:1px solid var(--borde);border-radius:14px;text-decoration:none;color:var(--ink);font-weight:500;font-size:15px}
+.contacto a svg{width:18px;height:18px;flex:none}
+.politica{margin:14px 20px 0;padding:12px 14px;border-radius:12px;border:1px solid var(--borde);color:var(--suave);font-size:14px}
+.campo textarea{display:block;width:100%;margin-top:6px;min-height:84px;border:1px solid var(--borde);border-radius:14px;background:var(--sup);padding:12px 14px;font-size:16px;resize:vertical}
+.btn.peligro{background:var(--bg);color:var(--peligro);border:1px solid var(--peligro)}
+.linea{display:flex;gap:8px}
+.linea>*{flex:1}
+.mas-acc{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px 0}
+.mas-acc .btn{width:auto;min-height:44px;padding:0 16px;font-size:15px;border-radius:12px}
+.bloqueo{display:flex;gap:12px;padding:12px 20px;border-bottom:1px solid var(--borde);color:var(--suave);background:repeating-linear-gradient(-45deg,transparent 0 8px,rgb(255 255 255/.025) 8px 16px)}
+.bloqueo b{color:var(--ink);font-weight:500}
+.buscar{display:block;padding:14px 20px 0}
+.buscar input{width:100%;height:48px;border:1px solid var(--borde);border-radius:14px;background:var(--sup);padding:0 14px;font-size:16px}
+.cli-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:14px 20px 0}
+.hist{list-style:none;margin:10px 0 0;padding:0;border-top:1px solid var(--borde)}
+.hist li{display:flex;justify-content:space-between;gap:12px;padding:12px 20px;border-bottom:1px solid var(--borde)}
+.hist small{display:block;color:var(--suave);font-size:13px}
+.barras{list-style:none;margin:10px 0 0;padding:0 20px;display:grid;gap:12px}
+.barras li{display:grid;gap:5px}
+.barras .tx{display:flex;justify-content:space-between;font-size:14px}
+.barras .tx span{color:var(--suave)}
+.barras .b{height:8px;border-radius:8px;background:var(--sup);overflow:hidden}
+.barras .b i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,#c49a4e,#f0d9a4)}
+.opciones{display:flex;gap:6px;flex-wrap:wrap;padding:10px 20px 0}
+.opciones button{border:1px solid var(--borde);background:var(--bg);border-radius:999px;padding:8px 14px;font-weight:500;min-height:40px}
+.opciones button[aria-pressed=true]{background:var(--oro);color:var(--sobre);border-color:var(--oro)}
+.kpis.tres{grid-template-columns:repeat(3,minmax(0,1fr))}
+.kpi.chico b{font-size:20px}
+.etq{display:inline-block;font-size:12px;color:var(--suave);border:1px solid var(--borde);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+textarea{font:inherit;color:inherit}
+.kpi b{font-size:22px;white-space:nowrap}
+.kpi.chico b{font-size:18px}
+.sem-fila .agregar{flex:1 0 100%;text-align:right;border:0;background:none;color:var(--oro2);font-size:14px;padding:4px 0 0}
+.sem-fila .quitar{border:1px solid var(--borde);background:none;color:var(--suave);border-radius:10px;width:36px;height:36px;margin-left:4px}
+</style>
+</head>
+<body>
+
+<header class="demo">
+  <div class="demo-in">
+    <p><strong>__NOMBRE__ · demo de turnos online.</strong> Reservá un turno como cliente y después miralo en el panel.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <div class="seg" role="group" aria-label="Vista">
+        <button id="v-cliente" aria-pressed="true">Cliente</button>
+        <button id="v-panel" aria-pressed="false">Panel</button>
+      </div>
+      <button class="reset" id="reset">Reiniciar</button>
+    </div>
+  </div>
+</header>
+
+<main class="escena">
+  <div class="tel" id="app" aria-live="polite"></div>
+</main>
+<div id="capa"></div>
+
+<script>
+{
+const LOGO = "data:image/webp;base64,__LOGO__";
+// ================= CONFIGURACIÓN DEL NEGOCIO =================
+// Para una demo nueva se cambia este bloque, los colores y fuentes de :root (arriba, en <style>),
+// el <link> de Google Fonts y el logo (__LOGO__). El resto no se toca.
+const NEGOCIO = "Spa Ejemplo";
+const MARCA = { titulo: "SPA EJEMPLO", bajada: "ESTÉTICA & BIENESTAR", clave: "ejemplo" }; // clave: minúsculas, sin espacios
+const PROFESIONAL = "Laura";
+const WHATSAPP = "1100000000";   // 10 dígitos, sin 0 ni 15
+const INSTAGRAM = "spa_ejemplo";
+const DIAS_RESERVA = 21;
+
+// Datos de ejemplo: locales, días, horarios y precios (lo que no se sepa, se aclara como "a confirmar")
+const LOCALES = [
+  { id: 1, nombre: "Local 1", dir: "" },
+  { id: 2, nombre: "Local 2", dir: "" },
+];
+// Qué local atiende cada día de la semana (0 = domingo) y en qué horario
+// Cada día puede tener más de una franja (por ejemplo, un corte para almorzar)
+const SEMANA = {
+  1: { local: 1, franjas: [{ desde: 10 * 60, hasta: 19 * 60 }] },
+  2: { local: 2, franjas: [{ desde: 10 * 60, hasta: 19 * 60 }] },
+  3: { local: 1, franjas: [{ desde: 10 * 60, hasta: 19 * 60 }] },
+  4: { local: 2, franjas: [{ desde: 10 * 60, hasta: 19 * 60 }] },
+  5: { local: 1, franjas: [{ desde: 10 * 60, hasta: 19 * 60 }] },
+  6: { local: 1, franjas: [{ desde: 10 * 60, hasta: 14 * 60 }] },
+};
+const CATEGORIAS = ["Masajes", "Tratamientos corporales", "Faciales", "Pestañas"];
+const SERVICIOS = [
+  { id: 1, cat: "Masajes", nombre: "Masaje descontracturante", desc: "Alivia tensiones, rigidez y estrés", min: 60, precio: 25000 },
+  { id: 2, cat: "Masajes", nombre: "Masaje para deportistas", desc: "Recuperación muscular y prevención de lesiones", min: 60, precio: 27000 },
+  { id: 4, cat: "Masajes", nombre: "Masaje reductor", desc: "Modela y tonifica", min: 45, precio: 22000 },
+  { id: 3, cat: "Tratamientos corporales", nombre: "Drenaje linfático", desc: "Reduce la hinchazón y mejora la circulación", min: 60, precio: 26000 },
+  { id: 6, cat: "Tratamientos corporales", nombre: "Estética corporal", desc: "Para modelar y mejorar la textura de la piel", min: 60, precio: 28000 },
+  { id: 5, cat: "Faciales", nombre: "Limpieza facial con punta de diamante", desc: "Exfoliación y renovación de la piel", min: 60, precio: 24000 },
+  { id: 7, cat: "Pestañas", nombre: "Extensiones de pestañas", desc: "Colocación completa", min: 120, precio: 35000 },
+  { id: 8, cat: "Pestañas", nombre: "Service de pestañas", desc: "Mantenimiento de las extensiones", min: 60, precio: 20000 },
+];
+const CLIENTAS = ["Camila Rodríguez","Sofía González","Valentina Pérez","Martina Fernández","Lucía López","Julieta Martínez","Agustina Díaz","Florencia Sosa","Micaela Vega","Rocío Castro","Carolina Benítez","Paula Torres","Romina Acosta","Milagros Ortiz","Antonella Herrera","Belén Zárate","Natalia Quiroga","Lorena Kessler","Marcos Domínguez","Pablo Suárez"];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pesos = n => "$ " + Number(n).toLocaleString("es-AR");
+const pad = n => String(n).padStart(2, "0");
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const deISO = s => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const sumar = (s, n) => { const d = deISO(s); d.setDate(d.getDate() + n); return iso(d); };
+const hoy = () => iso(new Date());
+const aMin = h => { const [a, b] = h.split(":").map(Number); return a * 60 + b; };
+const aHora = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+const dow = s => deISO(s).getDay();
+const DIAS = ["domingos", "lunes", "martes", "miércoles", "jueves", "viernes", "sábados"];
+const nombreDia = (s, largo) => {
+  if (s === hoy()) return "Hoy";
+  if (s === sumar(hoy(), 1)) return "Mañana";
+  if (s === sumar(hoy(), -1)) return "Ayer";
+  const t = deISO(s).toLocaleDateString("es-AR", { weekday: largo ? "long" : "short" }).replace(".", "");
+  return t[0].toUpperCase() + t.slice(1);
+};
+const fechaLarga = s => { const t = deISO(s).toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" }); return t[0].toUpperCase() + t.slice(1); };
+const fechaCorta = s => deISO(s).toLocaleDateString("es-AR", { day: "numeric", month: "short" }).replace(".", "");
+const ahoraMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+const soloNum = t => String(t).replace(/\D/g, "");
+const telWa = tel => { const d = soloNum(tel); return d.length >= 10 ? "549" + d.slice(-10) : ""; };
+const primerNombre = n => String(n).trim().split(" ")[0];
+const ICO_WA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm0 18.2a8.2 8.2 0 0 1-4.2-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2Zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.3-.4.3-.4.8-1.4.1-.2 0-.3 0-.5l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.1.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.2-.3-.2-.5-.3Z"/></svg>`;
+const ICO_IG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" d="M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Z"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg>`;
+
+function rng(semilla) {
+  let h = 2166136261;
+  for (const c of semilla) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
+  return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; };
+}
+
+function estadoInicial() {
+  const servicios = SERVICIOS.map(x => ({ ...x, activo: true }));
+  const turnos = [];
+  let tid = 1;
+  const base = hoy(), BUF = 15;
+  // Algunos clientes vienen seguido: se eligen con más peso los del principio de la lista
+  for (let i = -35; i < 12; i++) {
+    const f = sumar(base, i), d = SEMANA[dow(f)];
+    if (!d) continue;
+    const r = rng(f + MARCA.clave);
+    const cant = (i < 0 ? 2 : 1) + Math.floor(r() * 3);
+    for (let k = 0; k < cant * 5 && turnos.filter(t => t.fecha === f).length < cant; k++) {
+      const s = servicios[Math.floor(r() * servicios.length)];
+      const fr = d.franjas[Math.floor(r() * d.franjas.length)];
+      if (fr.hasta - fr.desde < s.min) continue;
+      const ini = fr.desde + Math.floor(r() * ((fr.hasta - fr.desde - s.min) / 30 + 1)) * 30;
+      if (turnos.some(t => t.fecha === f && ini < aMin(t.hora) + t.min + BUF && aMin(t.hora) < ini + s.min + BUF)) continue;
+      const pasado = f < base || (f === base && ini + s.min <= ahoraMin());
+      const estado = pasado ? (r() < 0.08 ? "ausente" : r() < 0.05 ? "cancelado" : "atendido") : (r() < 0.05 ? "cancelado" : "confirmado");
+      const ci = Math.floor(Math.pow(r(), 1.8) * CLIENTAS.length);
+      turnos.push({ id: tid++, serv: s.id, local: d.local, fecha: f, hora: aHora(ini), min: s.min, precio: s.precio, cliente: CLIENTAS[ci], tel: "11555501" + pad(ci), estado, sena: r() < 0.7, online: r() < 0.75, nota: "", nuevo: false, canceladoPor: estado === "cancelado" ? (r() < 0.5 ? "cliente" : "negocio") : null });
+    }
+  }
+  let fc = sumar(base, 5);
+  while (!SEMANA[dow(fc)]) fc = sumar(fc, 1);
+  let fb = sumar(base, 2);
+  while (!SEMANA[dow(fb)] || fb === fc) fb = sumar(fb, 1);
+  return {
+    v: 5, semana: JSON.parse(JSON.stringify(SEMANA)), locales: LOCALES.map(l => ({ ...l })),
+    vista: "cliente", tab: "agenda", sena: 5000, pedirSena: true, buffer: BUF,
+    servicios, turnos, tid,
+    cierres: [{ id: 1, fecha: fc, desde: null, hasta: null, motivo: "Capacitación" }, { id: 2, fecha: fb, desde: 13 * 60, hasta: 15 * 60, motivo: "Trámite" }], cid: 3,
+    recien: 0,
+    paso: 0, sel: {}, nombre: "", tel: "", comentario: "", error: "", confirmado: null,
+    agenda: base, abierto: 0, nt: null,
+  };
+}
+
+let S;
+const GUARDAR = `demo-${MARCA.clave}-v1`;
+function guardar() { try { localStorage.setItem(GUARDAR, JSON.stringify(S)); } catch (e) {} }
+function cargar() { try { const t = JSON.parse(localStorage.getItem(GUARDAR)); return t && t.v === 5 ? t : null; } catch (e) { return null; } }
+
+const serv = id => S.servicios.find(s => s.id === id);
+const local = id => S.locales.find(l => l.id === id);
+const diaDe = f => S.semana[dow(f)] || null;
+const activos = t => t.estado !== "cancelado";
+const cierreDia = f => S.cierres.find(c => c.fecha === f && c.desde === null);
+const bloqueos = f => S.cierres.filter(c => c.fecha === f && c.desde !== null);
+const listaDias = l => {
+  const d = Object.keys(S.semana).map(Number).filter(k => S.semana[k].local === l).map(k => DIAS[k]);
+  return d.length > 1 ? d.slice(0, -1).join(", ") + " y " + d[d.length - 1] : d[0] || "";
+};
+const textoHorario = d => d.franjas.map(f => `${aHora(f.desde)} a ${aHora(f.hasta)}`).join(" y ");
+const dentro = (d, ini, fin) => d.franjas.some(f => ini >= f.desde && fin <= f.hasta);
+
+// Horarios libres de un día para un servicio. Atiende sola: un turno en cualquier local ocupa su horario,
+// y entre turno y turno deja el tiempo de preparación (buffer).
+function libres(f, l, min, excluir = 0) {
+  const d = diaDe(f);
+  if (!d || d.local !== l || cierreDia(f)) return [];
+  const out = [], limite = f === hoy() ? ahoraMin() + 60 : -1, B = S.buffer;
+  for (const fr of d.franjas) for (let m = fr.desde; m + min <= fr.hasta; m += 30) {
+    if (m <= limite) continue;
+    const choca = S.turnos.some(t => t.id !== excluir && activos(t) && t.fecha === f && m < aMin(t.hora) + t.min + B && aMin(t.hora) < m + min + B)
+      || bloqueos(f).some(b => m < b.hasta && b.desde < m + min);
+    if (!choca) out.push(m);
+  }
+  return out;
+}
+
+
+function top(atras) {
+  return `<div class="top">${atras ? `<button class="atras" data-a="atras" aria-label="Volver">‹</button>` : ""}<div class="marca"><img src="${LOGO}" alt=""><span><b>${esc(MARCA.titulo)}</b><small>${esc(MARCA.bajada)}</small></span></div></div>`;
+}
+
+// ===================== Cliente =====================
+
+const TITULOS = ["¿Qué servicio querés?", "¿En qué local?", "¿Cuándo?", "Último paso"];
+
+function contacto() {
+  const wa = `https://wa.me/549${WHATSAPP}?text=${encodeURIComponent(`Hola ${PROFESIONAL}! Te escribo por un turno.`)}`;
+  return `<div class="contacto"><a href="${wa}" target="_blank" rel="noopener">${ICO_WA}WhatsApp</a><a href="https://instagram.com/${INSTAGRAM}" target="_blank" rel="noopener">${ICO_IG}Instagram</a></div>`;
+}
+
+function vistaCliente() {
+  if (S.confirmado) return verTurno();
+  const p = S.paso;
+  let h = top(p > 0) + `<div class="cuerpo"><div class="titulo"><h1>${TITULOS[p]}</h1>${p === 0 ? `<p>Te atiende ${PROFESIONAL}.</p>` : ""}</div><div class="pasos">${TITULOS.map((_, i) => `<span class="${i <= p ? "on" : ""}"></span>`).join("")}</div>`;
+  if (p === 0) {
+    const ss = S.servicios.filter(s => s.activo);
+    if (!ss.length) h += `<div class="vacio">No hay servicios disponibles.</div>`;
+    for (const c of CATEGORIAS) {
+      const de = ss.filter(s => s.cat === c);
+      if (!de.length) continue;
+      h += `<h2 class="cat">${esc(c.toUpperCase())}</h2><ul class="lista">${de.map(s => `<li><button class="fila" data-a="serv" data-id="${s.id}"><span style="flex:1"><b>${esc(s.nombre)}</b><small>${s.min} min · ${esc(s.desc)}</small></span><span class="precio">${pesos(s.precio)}</span></button></li>`).join("")}</ul>`;
+    }
+    h += `<h2 class="cat">CONSULTAS</h2>${contacto()}<p class="muestra">Precios, horarios y turnos de ejemplo.</p>`;
+  }
+  if (p === 1) {
+    h += `<ul class="lista">${S.locales.map(l => { const dias = listaDias(l.id); return `<li><button class="fila" data-a="local" data-id="${l.id}"${dias ? "" : " disabled"}><span class="ico">${l.id}</span><span><b>${esc(l.nombre)}${l.dir ? ", " + esc(l.dir) : ""}</b><small>${dias ? "Atiende los " + dias : "Por ahora no tiene días de atención"}</small></span></button></li>`; }).join("")}</ul>`;
+  }
+  if (p === 2) {
+    const l = S.sel.local, s = serv(S.sel.serv);
+    const dias = Array.from({ length: DIAS_RESERVA }, (_, i) => sumar(hoy(), i));
+    h += `<div class="dias">${dias.map(f => { const d = diaDe(f); const ok = d && d.local === l && !cierreDia(f); return `<button class="dia" data-a="dia" data-f="${f}" aria-pressed="${f === S.sel.fecha}"${ok ? "" : " disabled"}><small>${nombreDia(f)}</small><b>${deISO(f).getDate()}</b></button>`; }).join("")}</div>`;
+    h += `<p class="nota">En ${esc(local(l).nombre)} atiende los ${listaDias(l)}.</p>`;
+    if (S.error) h += `<div class="aviso">${esc(S.error)}</div>`;
+    const hs = libres(S.sel.fecha, l, s.min);
+    if (!hs.length) h += `<div class="vacio">${cierreDia(S.sel.fecha) ? "Ese día no atiende. Probá con otro." : "No quedan horarios libres este día. Probá con otro."}</div>`;
+    else {
+      const g = [["Mañana", hs.filter(x => x < 13 * 60)], ["Tarde", hs.filter(x => x >= 13 * 60)]].filter(x => x[1].length);
+      h += `<p class="nota" style="padding-top:6px">${fechaLarga(S.sel.fecha)} · ${esc(s.nombre)}</p>` + g.map(([t, xs]) => `<div class="grupo"><h3>${t}</h3><div class="chips">${xs.map(m => `<button class="chip" data-a="hora" data-m="${m}">${aHora(m)}</button>`).join("")}</div></div>`).join("");
+    }
+  }
+  if (p === 3) {
+    const s = serv(S.sel.serv);
+    h += `<dl class="resumen"><dt>Servicio</dt><dd>${esc(s.nombre)}</dd><dt>Dónde</dt><dd>${esc(local(S.sel.local).nombre)}</dd><dt>Cuándo</dt><dd>${fechaLarga(S.sel.fecha)}, ${aHora(S.sel.hora)} hs</dd><dt>Precio</dt><dd>${pesos(s.precio)}</dd>${S.pedirSena ? `<div class="sena"><span>Seña para reservar</span><span>${pesos(S.sena)}</span></div>` : ""}</dl>
+    <label class="campo"><span>Nombre y apellido</span><input id="nombre" autocomplete="name" value="${esc(S.nombre)}" placeholder="Ej: Laura Gómez"></label>
+    <label class="campo"><span>Celular</span><input id="tel" type="tel" inputmode="tel" autocomplete="tel" value="${esc(S.tel)}" placeholder="11 5555 0000"></label>
+    <label class="campo"><span>Comentario para ${PROFESIONAL} (opcional)</span><textarea id="comentario" maxlength="300" placeholder="Ej: es mi primera vez">${esc(S.comentario)}</textarea></label>
+    <p class="politica">${politica()}</p>
+    <p class="muestra">Es una demo: podés usar datos inventados.</p>
+    ${S.error ? `<div class="aviso">${esc(S.error)}</div>` : ""}`;
+  }
+  h += `</div>`;
+  if (p === 3) h += `<div class="pie"><button class="btn" data-a="reservar">${S.pedirSena ? `Pagar seña de ${pesos(S.sena)}` : "Confirmar turno"}</button></div>`;
+  return h;
+}
+
+function politica() {
+  return `Podés cancelar hasta 24 hs antes.${S.pedirSena ? " La seña no se devuelve si cancelás." : ""}`;
+}
+
+function verTurno() {
+  const t = S.turnos.find(x => x.id === S.confirmado), s = serv(t.serv), l = local(t.local);
+  const waMsg = `Hola ${PROFESIONAL}! Te escribo por mi turno de ${s.nombre.toLowerCase()} del ${fechaLarga(t.fecha).toLowerCase()} a las ${t.hora} hs.`;
+  return top(false) + `<div class="cuerpo"><div class="titulo" style="padding-top:36px"><div class="ok">✓</div><h1 style="margin-top:18px">Turno confirmado</h1><p>Te esperamos el ${fechaLarga(t.fecha).toLowerCase()} a las ${t.hora} hs en ${esc(l.nombre)}.</p></div>
+  <dl class="resumen" style="margin-top:18px"><dt>Servicio</dt><dd>${esc(s.nombre)}</dd><dt>Cuándo</dt><dd>${fechaLarga(t.fecha)}, ${t.hora} hs</dd><dt>Dónde</dt><dd>${esc(l.nombre)}${l.dir ? `<br><small style="color:var(--suave);font-weight:400">${esc(l.dir)}</small>` : ""}</dd>${t.sena ? `<dt>Seña pagada</dt><dd>${pesos(S.sena)}</dd><dt>Resto a pagar</dt><dd>${pesos(Math.max(0, t.precio - S.sena))}</dd>` : `<dt>A pagar el día del turno</dt><dd>${pesos(t.precio)}</dd>`}</dl>
+  <p class="politica">Descargá el comprobante para tener tu turno a mano. ${politica()}</p>
+  <div class="cta"><b>Ahora mirá el otro lado</b><p>Tocá "Panel" arriba: este turno ya apareció en la agenda de ${PROFESIONAL}, marcado como nuevo.</p></div>
+  </div><div class="pie" style="display:grid;gap:8px;position:static"><button class="btn" data-a="comprobante">Descargar comprobante</button><a class="btn sec" href="https://wa.me/549${WHATSAPP}?text=${encodeURIComponent(waMsg)}" target="_blank" rel="noopener">Escribile a ${PROFESIONAL}</a><button class="btn sec" data-a="otro">Sacar otro turno</button></div>`;
+}
+
+// ===================== Panel =====================
+
+const ETIQ = { confirmado: "Confirmado", atendido: "Atendido", ausente: "No vino", cancelado: "Cancelado" };
+const TABS = [["agenda", "Agenda"], ["servicios", "Servicios"], ["horarios", "Horarios"], ["resumen", "Resumen"]];
+
+function vistaPanel() {
+  let h = top(S.tab === "nuevo") + `<div class="cuerpo">`;
+  if (S.tab !== "nuevo") h += `<div class="tabs" role="group" aria-label="Secciones">${TABS.map(([k, t]) => `<button data-a="tab" data-t="${k}" aria-pressed="${S.tab === k}">${t}</button>`).join("")}</div>`;
+  if (S.tab === "agenda") h += agenda();
+  if (S.tab === "nuevo") h += nuevoTurno();
+  if (S.tab === "servicios") h += servicios();
+  if (S.tab === "horarios") h += horarios();
+  if (S.tab === "resumen") h += resumen();
+  return h + `</div>`;
+}
+
+function msgConfirmacion(t) {
+  const s = serv(t.serv), l = local(t.local);
+  return `Hola ${primerNombre(t.cliente)}! Tu turno en ${NEGOCIO} quedó confirmado:\n\n${s.nombre}\n${fechaLarga(t.fecha)} a las ${t.hora} hs\n${l.nombre}${l.dir ? " (" + l.dir + ")" : ""}\n${t.sena ? `Seña pagada: ${pesos(S.sena)}. Resto: ${pesos(Math.max(0, t.precio - S.sena))}` : `A pagar el día del turno: ${pesos(t.precio)}`}\n\nSi no podés venir, avisame con anticipación. ¡Te espero!`;
+}
+
+function agenda() {
+  const f = S.agenda, d = diaDe(f);
+  const del = S.turnos.filter(t => t.fecha === f).sort((a, b) => a.hora.localeCompare(b.hora));
+  const act = del.filter(activos);
+  const plata = act.filter(t => t.estado !== "ausente").reduce((n, t) => n + t.precio, 0);
+  let h = `<div class="nav"><button data-a="dia-ag" data-n="-1" aria-label="Día anterior">‹</button><div><h2>${nombreDia(f, true)}</h2><small>${deISO(f).toLocaleDateString("es-AR", { day: "numeric", month: "long" })}</small></div><button data-a="dia-ag" data-n="1" aria-label="Día siguiente">›</button></div>`;
+  if (d && !cierreDia(f)) h += `<div class="lugar"><span>En ${esc(local(d.local).nombre)} · ${textoHorario(d)}</span></div>`;
+  h += `<div class="mas-acc"><div class="kpis" style="padding:0;flex:1"><div class="kpi"><b>${act.length}</b><small>turnos</small></div><div class="kpi"><b>${pesos(plata)}</b><small>estimado</small></div></div></div>`;
+  h += `<div style="padding:10px 20px 0"><button class="btn" data-a="nuevo-turno">+ Cargar turno</button></div>`;
+  const c = cierreDia(f);
+  if (c) h += `<div class="aviso" style="background:var(--warn-s);color:var(--warn)">No atiende${c.motivo ? ": " + esc(c.motivo) : ""}</div>`;
+  if (!d) return h + `<div class="vacio">Este día no atiende.</div>`;
+  const filas = [
+    ...del.map(t => ({ hora: t.hora, t })),
+    ...bloqueos(f).map(b => ({ hora: aHora(b.desde), b })),
+  ].sort((a, b) => a.hora.localeCompare(b.hora));
+  if (!filas.length) return h + `<div class="vacio">No hay turnos este día.</div>`;
+  h += `<ul class="agenda">${filas.map(x => {
+    if (x.b) return `<li class="bloqueo"><span class="hora"><b>${aHora(x.b.desde)}</b><small>${aHora(x.b.hasta)}</small></span><span><b>Horario bloqueado</b><br>${esc(x.b.motivo || "Sin turnos")}</span></li>`;
+    const t = x.t, s = serv(t.serv), ab = S.abierto === t.id;
+    const msg = `Hola ${primerNombre(t.cliente)}! Te recuerdo tu turno de ${s.nombre.toLowerCase()} ${t.fecha === hoy() ? "hoy" : nombreDia(t.fecha, true).toLowerCase()} a las ${t.hora} hs en ${NEGOCIO} (${local(t.local).nombre}).`;
+    const origen = t.online ? "Reservó online" : "Cargado por vos";
+    return `<li><button class="turno ${t.estado === "cancelado" ? "tachado" : ""}" data-a="abrir" data-id="${t.id}" aria-expanded="${ab}"><span class="hora"><b>${t.hora}</b><small>${aHora(aMin(t.hora) + t.min)}</small></span><span class="barra"></span><span class="quien"><b>${esc(t.cliente)}${t.nuevo ? `<span class="nuevo">Nuevo</span>` : ""}</b><small>${esc(s.nombre)}</small></span><span class="est e-${t.estado}">${ETIQ[t.estado]}</span></button>
+    ${ab ? `<div class="detalle"><p>${pesos(t.precio)} · ${t.sena ? `Seña de ${pesos(S.sena)} pagada` : "Sin seña"} · ${origen}</p>
+    ${t.nota ? `<p style="color:var(--ink)">${t.online ? "Comentario del cliente" : "Nota"}: ${esc(t.nota)}</p>` : ""}
+    ${t.estado === "cancelado" && t.canceladoPor ? `<p>Lo canceló ${t.canceladoPor === "cliente" ? "el cliente" : "el negocio"}.</p>` : ""}
+    <div class="acc">${t.estado === "confirmado" ? `<a class="wa" data-a="conf-enviada" data-id="${t.id}" href="https://wa.me/${telWa(t.tel)}?text=${encodeURIComponent(msgConfirmacion(t))}" target="_blank" rel="noopener">${t.confEnviada ? "Reenviar confirmación" : "Enviar confirmación"}</a><a href="https://wa.me/${telWa(t.tel)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">Recordar</a>` : ""}</div>
+    ${t.confEnviada ? `<p>✓ Confirmación enviada</p>` : ""}
+    <div class="acc">${t.estado === "confirmado" ? `<button data-a="estado" data-id="${t.id}" data-e="atendido">Atendido</button><button data-a="estado" data-id="${t.id}" data-e="ausente">No vino</button><button class="peligro" data-a="estado" data-id="${t.id}" data-e="cancelado">Cancelar turno</button>` : `<button data-a="estado" data-id="${t.id}" data-e="confirmado">Volver a confirmado</button>`}</div></div>` : ""}</li>`;
+  }).join("")}</ul>`;
+  return h;
+}
+
+// ----- Carga manual (turnos que llegan por WhatsApp o en persona) -----
+function nuevoTurno() {
+  const n = S.nt, d = diaDe(n.fecha), s = serv(n.serv);
+  const hs = d && s ? libres(n.fecha, d.local, s.min) : [];
+  return `<div class="titulo"><h1>Cargar turno</h1><p>Para los turnos que te piden por WhatsApp o en persona.</p></div>
+  <label class="campo"><span>Cliente</span><input id="nt-nombre" autocomplete="off" value="${esc(n.nombre)}" placeholder="Nombre y apellido"></label>
+  <label class="campo"><span>Celular</span><input id="nt-tel" type="tel" inputmode="tel" value="${esc(n.tel)}" placeholder="11 5555 0000"></label>
+  <label class="campo"><span>Servicio</span><select id="nt-serv">${S.servicios.map(x => `<option value="${x.id}"${x.id === n.serv ? " selected" : ""}>${esc(x.nombre)} (${x.min} min)</option>`).join("")}</select></label>
+  <label class="campo"><span>Día</span><input id="nt-fecha" type="date" min="${hoy()}" value="${n.fecha}"></label>
+  ${!d || cierreDia(n.fecha) ? `<div class="vacio">Ese día no atendés.</div>` : `<p class="nota">En ${esc(local(d.local).nombre)} · ${textoHorario(d)}</p>${hs.length ? `<div class="grupo"><h3>Horario</h3><div class="chips">${hs.map(m => `<button class="chip" data-a="nt-hora" data-m="${m}" aria-pressed="${n.hora === m}" style="${n.hora === m ? "background:var(--oro);color:var(--sobre);border-color:var(--oro)" : ""}">${aHora(m)}</button>`).join("")}</div></div>` : `<div class="vacio">No quedan horarios libres ese día.</div>`}`}
+  <label class="campo"><span>Nota (opcional)</span><textarea id="nt-nota" maxlength="300" placeholder="Algo que quieras recordar de este turno">${esc(n.nota)}</textarea></label>
+  <label class="sw" style="padding:14px 20px 0"><input type="checkbox" id="nt-sena"${n.sena ? " checked" : ""}> Ya pagó la seña (transferencia o efectivo)</label>
+  ${S.error ? `<div class="aviso">${esc(S.error)}</div>` : ""}
+  <div style="padding:18px 20px 0;display:grid;gap:8px"><button class="btn" data-a="nt-guardar">Guardar turno</button><button class="btn sec" data-a="atras">Cancelar</button></div>`;
+}
+
+// ----- Servicios y seña -----
+function servicios() {
+  return `<div class="secc"><h3>Servicios y precios</h3><p>Cambiá un precio o pausá un servicio y mirá cómo cambia lo que ven tus clientes. Los turnos ya reservados mantienen su precio.</p></div>
+  ${CATEGORIAS.map(c => `<h2 class="cat">${esc(c.toUpperCase())}</h2><ul class="lista">${S.servicios.filter(s => s.cat === c).map(s => `<li class="serv"><span><b>${esc(s.nombre)}</b><small>${s.min} min</small></span><label class="p"><input type="number" inputmode="numeric" min="0" step="500" data-a="precio" data-id="${s.id}" value="${s.precio}" aria-label="Precio de ${esc(s.nombre)}"></label><label class="sw"><input type="checkbox" data-a="activo" data-id="${s.id}" ${s.activo ? "checked" : ""}> Disponible para reservar</label></li>`).join("")}</ul>`).join("")}
+  <div class="secc"><h3>Seña</h3><p>Se cobra con Mercado Pago al reservar y va directo a tu cuenta. Si la desactivás, el turno se confirma sin pagar nada.</p></div>
+  <div class="serv"><label class="sw" style="grid-column:auto"><input type="checkbox" data-a="pedir-sena" ${S.pedirSena ? "checked" : ""}> Pedir seña</label><label class="p"><input type="number" inputmode="numeric" min="0" step="500" data-a="sena" value="${S.sena}" aria-label="Monto de la seña"${S.pedirSena ? "" : " disabled"}></label></div>
+  <p class="politica">Lo que ven tus clientes al reservar: "${politica()}"</p>`;
+}
+
+// ----- Horarios, locales y días sin atención -----
+function opcionesHora(sel, min, max) {
+  let h = "";
+  for (let m = min; m <= max; m += 30) h += `<option value="${m}"${m === sel ? " selected" : ""}>${aHora(m)}</option>`;
+  return h;
+}
+
+function fueraDeHorario() {
+  return S.turnos.filter(t => {
+    if (t.estado !== "confirmado" || t.fecha < hoy()) return false;
+    const d = diaDe(t.fecha);
+    return !d || d.local !== t.local || !dentro(d, aMin(t.hora), aMin(t.hora) + t.min);
+  }).length;
+}
+
+function horarios() {
+  const prox = S.cierres.filter(c => c.fecha >= hoy()).sort((a, b) => (a.fecha + (a.desde ?? 0)).localeCompare(b.fecha + (b.desde ?? 0)));
+  const fuera = fueraDeHorario(), parcial = S.formCierre === "parcial";
+  return `<div class="secc"><h3>Semana</h3><p>Elegí en qué local atendés cada día y en qué horario. Si cortás al mediodía, agregá un segundo horario. Tus clientes eligen el local y ven solo esos días.</p></div>
+  <div class="semana">${[1, 2, 3, 4, 5, 6, 0].map(k => { const d = S.semana[k]; return `<div class="sem-fila"><b>${DIAS[k][0].toUpperCase() + DIAS[k].slice(1)}</b>
+    <select data-a="sem-local" data-d="${k}" aria-label="Local del ${DIAS[k]}"><option value="0"${d ? "" : " selected"}>No atiende</option>${S.locales.map(l => `<option value="${l.id}"${d && d.local === l.id ? " selected" : ""}>${esc(l.nombre)}</option>`).join("")}</select>
+    ${d ? d.franjas.map((fr, i) => {
+      const min = i ? d.franjas[i - 1].hasta + 30 : 6 * 60, max = d.franjas[i + 1] ? d.franjas[i + 1].desde - 30 : 23 * 60;
+      return `<span class="rango">${i ? "y de " : ""}<select data-a="fr-desde" data-d="${k}" data-i="${i}" aria-label="Desde">${opcionesHora(fr.desde, min, max - 30)}</select> a <select data-a="fr-hasta" data-d="${k}" data-i="${i}" aria-label="Hasta">${opcionesHora(fr.hasta, fr.desde + 30, max)}</select>${i ? `<button class="quitar" data-a="fr-quitar" data-d="${k}" data-i="${i}" aria-label="Quitar este horario">✕</button>` : ""}</span>`;
+    }).join("") + (d.franjas.length < 2 && d.franjas[0].hasta - d.franjas[0].desde >= 120 ? `<button class="agregar" data-a="fr-agregar" data-d="${k}">+ Agregar un corte</button>` : "") : ""}</div>`; }).join("")}</div>
+  ${fuera ? `<div class="aviso" style="background:var(--warn-s);color:var(--warn)">${fuera} turno${fuera > 1 ? "s" : ""} ya reservado${fuera > 1 ? "s" : ""} queda${fuera > 1 ? "n" : ""} fuera de este horario. Avisale${fuera > 1 ? "s" : ""} para cambiarlo${fuera > 1 ? "s" : ""}.</div>` : ""}
+  <div class="secc" style="padding-top:26px"><h3>Tiempo entre turnos</h3><p>Para preparar la camilla o trasladarte. La app no ofrece turnos pegados.</p></div>
+  <div class="opciones" role="group" aria-label="Tiempo entre turnos">${[0, 10, 15, 30].map(n => `<button data-a="buffer" data-n="${n}" aria-pressed="${S.buffer === n}">${n ? n + " min" : "Sin pausa"}</button>`).join("")}</div>
+  <div class="secc" style="padding-top:26px"><h3>Locales</h3><p>El nombre y la dirección que ven tus clientes.</p></div>
+  ${S.locales.map(l => `<label class="campo"><span>Local ${l.id}: barrio o nombre</span><input data-a="loc-nombre" data-id="${l.id}" value="${esc(l.nombre)}" placeholder="Ej: Villa Ballester"></label><label class="campo" style="padding-top:8px"><span>Dirección</span><input data-a="loc-dir" data-id="${l.id}" value="${esc(l.dir)}" placeholder="Calle y número, localidad"></label>`).join("")}
+  <div class="secc" style="padding-top:26px"><h3>Días u horarios sin atención</h3><p>Feriados, vacaciones o un trámite de un par de horas. Esos horarios desaparecen de la reserva.</p></div>
+  <div class="opciones" role="group" aria-label="Tipo de cierre"><button data-a="tipo-cierre" data-t="dia" aria-pressed="${!parcial}">Todo el día</button><button data-a="tipo-cierre" data-t="parcial" aria-pressed="${parcial}">Solo unas horas</button></div>
+  <label class="campo"><span>Día</span><input type="date" id="c-fecha" min="${hoy()}" value="${sumar(hoy(), 1)}"></label>
+  ${parcial ? `<div class="campo linea"><label><span>Desde</span><select id="c-desde">${opcionesHora(13 * 60, 6 * 60, 22 * 60)}</select></label><label><span>Hasta</span><select id="c-hasta">${opcionesHora(15 * 60, 6 * 60 + 30, 23 * 60)}</select></label></div>` : ""}
+  <label class="campo"><span>Motivo (opcional)</span><input id="c-motivo" placeholder="Feriado, vacaciones, trámite…"></label>
+  ${S.error ? `<div class="aviso">${esc(S.error)}</div>` : ""}
+  <div style="padding:16px 20px 0"><button class="btn" data-a="cerrar">Guardar</button></div>
+  ${prox.length ? `<ul class="lista" style="margin-top:18px">${prox.map(c => {
+    const n = S.turnos.filter(t => t.estado === "confirmado" && t.fecha === c.fecha && (c.desde === null || (aMin(t.hora) < c.hasta && c.desde < aMin(t.hora) + t.min))).length;
+    return `<li class="cierre"><div><b>${fechaLarga(c.fecha)}${c.desde !== null ? `, ${aHora(c.desde)} a ${aHora(c.hasta)}` : ""}</b><small>${c.motivo ? esc(c.motivo) : "Sin motivo"}${n ? ` · ${n} turno${n > 1 ? "s" : ""} para avisar` : ""}</small></div><button data-a="borrar-cierre" data-id="${c.id}">Borrar</button></li>`;
+  }).join("")}</ul>` : ""}`;
+}
+
+// ----- Resumen del mes -----
+function resumen() {
+  const mes = hoy().slice(0, 7);
+  const delMes = S.turnos.filter(t => t.fecha.startsWith(mes));
+  const hechos = delMes.filter(t => t.estado === "atendido");
+  const faltas = delMes.filter(t => t.estado === "ausente").length;
+  const cancel = delMes.filter(t => t.estado === "cancelado").length;
+  const ingresos = hechos.reduce((n, t) => n + t.precio, 0);
+  const senas = delMes.filter(t => t.sena && t.estado !== "cancelado").length * S.sena;
+  const online = delMes.filter(t => t.online).length;
+  const prox7 = S.turnos.filter(t => t.estado === "confirmado" && t.fecha >= hoy() && t.fecha <= sumar(hoy(), 6)).length;
+  const porServ = S.servicios.map(s => ({ s, n: delMes.filter(t => t.serv === s.id && t.estado !== "cancelado").length })).filter(x => x.n).sort((a, b) => b.n - a.n);
+  const max = porServ[0]?.n || 1;
+  const conFalta = hechos.length + faltas;
+  const nombreMes = deISO(hoy()).toLocaleDateString("es-AR", { month: "long" });
+  return `<div class="secc"><h3>${nombreMes[0].toUpperCase() + nombreMes.slice(1)}</h3><p>Del 1 a hoy, con los turnos de ejemplo.</p></div>
+  <div class="kpis"><div class="kpi"><b>${hechos.length}</b><small>turnos atendidos</small></div><div class="kpi"><b>${pesos(ingresos)}</b><small>facturado</small></div><div class="kpi"><b>${conFalta ? Math.round(faltas / conFalta * 100) : 0} %</b><small>faltas (${faltas})</small></div><div class="kpi"><b>${cancel}</b><small>cancelados</small></div><div class="kpi"><b>${prox7}</b><small>turnos próximos 7 días</small></div><div class="kpi"><b>${delMes.length ? Math.round(online / delMes.length * 100) : 0} %</b><small>reservó online</small></div></div>
+  <p class="nota">Señas cobradas este mes: ${pesos(senas)}.</p>
+  <h2 class="cat" style="padding-top:22px">SERVICIOS MÁS PEDIDOS</h2>
+  <ul class="barras">${porServ.map(x => `<li><div class="tx"><b style="font-weight:500">${esc(x.s.nombre)}</b><span>${x.n}</span></div><div class="b"><i style="width:${Math.round(x.n / max * 100)}%"></i></div></li>`).join("")}</ul>`;
+}
+
+// ===================== Hojas =====================
+
+function hojaPago() {
+  return `<div class="capa" data-a="cerrar-hoja"><div class="hoja" role="dialog" aria-modal="true" aria-labelledby="h-t"><h2 id="h-t">Pago de la seña</h2><p>En la app real acá se abre Mercado Pago. En esta demo es una simulación: no se cobra nada.</p><div class="monto">${pesos(S.sena)}</div><p>Seña para ${esc(serv(S.sel.serv).nombre.toLowerCase())}, ${fechaLarga(S.sel.fecha).toLowerCase()} a las ${aHora(S.sel.hora)} hs.</p><button class="btn" data-a="simular">Simular pago</button><button class="btn sec cancel" data-a="cerrar-hoja">Volver</button></div></div>`;
+}
+
+let comprobanteURL = "", comprobanteBlob = null, comprobanteNombre = "";
+function hojaComprobante() {
+  return `<div class="capa" data-a="cerrar-hoja"><div class="hoja" role="dialog" aria-modal="true" aria-labelledby="h-c" style="max-height:92dvh;overflow:auto"><h2 id="h-c">Tu comprobante</h2><p>Guardalo para tener tu turno a mano.</p>
+  <img src="${comprobanteURL}" alt="Comprobante del turno" style="display:block;width:100%;border-radius:14px;margin-top:14px">
+  <button class="btn" data-a="bajar-comprobante">Guardar en el celular</button>
+  ${S.aviso ? `<p class="muestra" style="padding:8px 0 0;text-align:center">${esc(S.aviso)}</p>` : ""}
+  <button class="btn sec cancel" data-a="cerrar-hoja">Cerrar</button></div></div>`;
+}
+
+// DL: la capacidad de descargas de la página publicada, "local" si se abre como archivo, null si no se puede
+let DL = window.claude?.use ? null : "local";
+function descargar(nombre, blob) {
+  if (DL && DL !== "local") { DL.save({ filename: nombre, data: blob }).catch(() => {}); return; }
+  if (!DL) return;
+  const u = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = u; a.download = nombre; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 4000);
+}
+
+// Guarda la imagen: con la descarga de la página, o con el menú de compartir del celular ("Guardar imagen")
+async function guardarImagen(blob) {
+  S.aviso = "";
+  if (DL) { descargar(comprobanteNombre, blob); return; }
+  const archivo = new File([blob], comprobanteNombre, { type: "image/png" });
+  try {
+    if (navigator.canShare && navigator.canShare({ files: [archivo] })) { await navigator.share({ files: [archivo], title: `Mi turno en ${NEGOCIO}` }); return; }
+  } catch (e) { if (e && e.name === "AbortError") return; }
+  S.aviso = "En esta demo no se puede guardar con el botón: mantené apretada la imagen y elegí \"Guardar imagen\". En la app real el botón la guarda directo.";
+  render();
+}
+
+function armarComprobante(t) {
+  const s = serv(t.serv), l = local(t.local), W = 1080, H = 1350;
+  const v = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const C = { bg: v("--bg"), sup: v("--sup"), ink: v("--ink"), suave: v("--suave"), oro: v("--oro"), oro2: v("--oro2") };
+  const F = { tit: v("--tit"), caps: v("--caps"), txt: v("--txt") };
+  const c = document.createElement("canvas"); c.width = W; c.height = H;
+  const x = c.getContext("2d");
+  const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, C.sup); g.addColorStop(1, C.bg);
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.strokeStyle = C.oro; x.globalAlpha = .55; x.lineWidth = 3; x.strokeRect(40, 40, W - 80, H - 80); x.globalAlpha = 1;
+  const dibujar = () => {
+    x.textAlign = "center";
+    x.fillStyle = C.oro2; x.font = `600 54px ${F.caps}`; x.fillText(MARCA.titulo, W / 2, 430);
+    x.fillStyle = C.suave; x.font = `500 24px ${F.caps}`; x.fillText(MARCA.bajada, W / 2, 472);
+    x.fillStyle = C.ink; x.font = `600 64px ${F.tit}`; x.fillText("Turno confirmado", W / 2, 590);
+    const filas = [["Servicio", s.nombre], ["Cuándo", (() => { const d = deISO(t.fecha), dia = d.toLocaleDateString("es-AR", { weekday: "long" }); return `${dia[0].toUpperCase() + dia.slice(1)} ${d.getDate()}/${d.getMonth() + 1}, ${t.hora} hs`; })()], ["Dónde", l.nombre + (l.dir ? " · " + l.dir : "")], ["Nombre", t.cliente]];
+    if (t.sena) filas.push(["Seña pagada", pesos(S.sena)], ["Resto a pagar", pesos(Math.max(0, t.precio - S.sena))]); else filas.push(["A pagar el día del turno", pesos(t.precio)]);
+    let yy = 690;
+    for (const [k, v] of filas) {
+      x.textAlign = "left"; x.fillStyle = C.suave; x.font = `400 32px ${F.txt}`; x.fillText(k, 110, yy);
+      x.textAlign = "right"; x.fillStyle = C.ink; x.font = `500 34px ${F.txt}`;
+      let val = v; while (x.measureText(val + "…").width > 540 && val.length > 4) val = val.slice(0, -1);
+      x.fillText(val === v ? v : val + "…", W - 110, yy);
+      yy += 78; x.strokeStyle = "rgba(255,255,255,.08)"; x.lineWidth = 2; x.beginPath(); x.moveTo(110, yy - 48); x.lineTo(W - 110, yy - 48); x.stroke();
+    }
+    x.textAlign = "center"; x.fillStyle = C.suave; x.font = `400 26px ${F.txt}`; x.fillText(`Si no podés venir, avisá con anticipación · WhatsApp 11 ${WHATSAPP.slice(2, 6)}-${WHATSAPP.slice(6)}`, W / 2, H - 110);
+    comprobanteURL = c.toDataURL("image/png");
+    comprobanteBlob = () => new Promise(ok => c.toBlob(ok, "image/png"));
+    comprobanteNombre = `turno-${MARCA.clave}-${t.fecha}.png`;
+    S.hoja = "comprobante"; S.aviso = ""; render();
+  };
+  const img = new Image();
+  // Espera las fuentes de la página para que el comprobante salga con la tipografía del negocio
+  const listo = () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(dibujar);
+  img.onload = () => { x.drawImage(img, W / 2 - 130, 110, 260, 260); listo(); };
+  img.onerror = listo;
+  img.src = LOGO;
+}
+
+// ===================== Render y acciones =====================
+
+function render() {
+  $("#app").innerHTML = S.vista === "cliente" ? vistaCliente() : vistaPanel();
+  const hojas = { pago: hojaPago, comprobante: hojaComprobante };
+  $("#capa").innerHTML = S.hoja && hojas[S.hoja] ? hojas[S.hoja]() : "";
+  $("#v-cliente").setAttribute("aria-pressed", S.vista === "cliente");
+  $("#v-panel").setAttribute("aria-pressed", S.vista === "panel");
+  const sel = $(".dia[aria-pressed=true]");
+  if (sel) sel.scrollIntoView({ block: "nearest", inline: "nearest" });
+  guardar();
+}
+
+function irVista(v, sinHash) {
+  S.vista = v; S.error = ""; S.hoja = false;
+  if (!sinHash && location.hash !== "#" + v) { try { history.replaceState(null, "", "#" + v); } catch (e) {} }
+  render(); window.scrollTo(0, 0);
+}
+
+function primerDia(l, min) {
+  for (let i = 0; i < DIAS_RESERVA; i++) { const f = sumar(hoy(), i); if (libres(f, l, min).length) return f; }
+  return hoy();
+}
+
+function crearTurno(sena) {
+  const s = serv(S.sel.serv);
+  if (!libres(S.sel.fecha, S.sel.local, s.min).includes(S.sel.hora)) { S.hoja = false; S.paso = 2; S.error = "Ese horario se acaba de ocupar. Elegí otro."; return; }
+  const t = { id: S.tid++, serv: s.id, local: S.sel.local, fecha: S.sel.fecha, hora: aHora(S.sel.hora), min: s.min, precio: s.precio, cliente: S.nombre, tel: soloNum(S.tel), estado: "confirmado", sena, online: true, nota: S.comentario.trim(), nuevo: true, canceladoPor: null };
+  S.turnos.push(t); S.hoja = false; S.confirmado = t.id; S.recien = t.id; S.comentario = "";
+}
+
+function leerNuevo() {
+  const n = S.nt;
+  n.nombre = $("#nt-nombre").value; n.tel = $("#nt-tel").value; n.nota = $("#nt-nota").value; n.sena = $("#nt-sena").checked;
+}
+
+function acciones(e) {
+  const el = e.target.closest("[data-a]");
+  if (!el) return;
+  const a = el.dataset.a, id = Number(el.dataset.id);
+  if (a === "cerrar-hoja" && el !== e.target && el.classList.contains("capa")) return;
+  switch (a) {
+    case "atras":
+      S.error = "";
+      if (S.vista === "panel") { S.tab = "agenda"; S.nt = null; break; }
+      if (S.paso === 3) delete S.sel.hora;
+      S.paso--; break;
+    case "serv": S.sel = { serv: id }; S.paso = 1; break;
+    case "local": S.sel.local = id; S.sel.fecha = primerDia(id, serv(S.sel.serv).min); S.paso = 2; break;
+    case "dia": S.sel.fecha = el.dataset.f; S.error = ""; break;
+    case "hora": S.sel.hora = Number(el.dataset.m); S.error = ""; S.paso = 3; break;
+    case "reservar": {
+      S.nombre = $("#nombre").value.trim(); S.tel = $("#tel").value.trim(); S.comentario = $("#comentario").value;
+      if (S.nombre.length < 2) { S.error = "Ingresá tu nombre."; break; }
+      if (soloNum(S.tel).length < 8) { S.error = "Ingresá tu celular con característica."; break; }
+      S.error = "";
+      if (S.pedirSena) S.hoja = "pago"; else crearTurno(false);
+      break;
+    }
+    case "cerrar-hoja": S.hoja = false; break;
+    case "simular": crearTurno(true); break;
+    case "comprobante": armarComprobante(S.turnos.find(x => x.id === S.confirmado)); return;
+    case "bajar-comprobante": if (comprobanteBlob) comprobanteBlob().then(b => guardarImagen(b)); return;
+    case "otro": S.confirmado = null; S.recien = 0; S.paso = 0; S.sel = {}; break;
+    case "conf-enviada": { const t = S.turnos.find(x => x.id === id); t.confEnviada = true; setTimeout(render, 400); return; }
+    case "tab": S.tab = el.dataset.t; S.error = ""; break;
+    case "dia-ag": S.agenda = sumar(S.agenda, Number(el.dataset.n)); S.abierto = 0; break;
+    case "abrir": S.abierto = S.abierto === id ? 0 : id; break;
+    case "nuevo-turno": {
+      S.tab = "nuevo"; S.error = "";
+      S.nt = { nombre: "", tel: "", serv: S.servicios[0].id, fecha: S.agenda >= hoy() ? S.agenda : hoy(), hora: null, nota: "", sena: false };
+      window.scrollTo(0, 0); break;
+    }
+    case "nt-hora": leerNuevo(); S.nt.hora = Number(el.dataset.m); break;
+    case "nt-guardar": {
+      leerNuevo();
+      const n = S.nt, d = diaDe(n.fecha), s = serv(n.serv);
+      if (n.nombre.trim().length < 2) { S.error = "Escribí el nombre del cliente."; break; }
+      if (soloNum(n.tel).length < 8) { S.error = "Escribí el celular con característica."; break; }
+      if (n.hora === null || !d || !libres(n.fecha, d.local, s.min).includes(n.hora)) { S.error = "Elegí un horario libre."; break; }
+      const t = { id: S.tid++, serv: s.id, local: d.local, fecha: n.fecha, hora: aHora(n.hora), min: s.min, precio: s.precio, cliente: n.nombre.trim(), tel: soloNum(n.tel), estado: "confirmado", sena: n.sena, online: false, nota: n.nota.trim(), nuevo: true, canceladoPor: null };
+      S.turnos.push(t); S.nt = null; S.error = ""; S.tab = "agenda"; S.agenda = t.fecha; S.abierto = t.id; window.scrollTo(0, 0); break;
+    }
+    case "estado": {
+      const t = S.turnos.find(x => x.id === id), nuevo = el.dataset.e;
+      if (nuevo === "confirmado" && t.estado === "cancelado" && S.turnos.some(o => o.id !== t.id && activos(o) && o.fecha === t.fecha && aMin(t.hora) < aMin(o.hora) + o.min && aMin(o.hora) < aMin(t.hora) + t.min)) {
+        const p = document.createElement("p"); p.textContent = "Ese horario ya lo ocupa otro turno."; p.style.cssText = "color:var(--peligro);font-weight:500;margin:0"; el.closest(".detalle").append(p); return;
+      }
+      t.estado = nuevo; t.canceladoPor = nuevo === "cancelado" ? "negocio" : null; break;
+    }
+    case "fr-agregar": {
+      // Parte el horario en dos dejando una hora libre en el medio (por ejemplo, para almorzar)
+      const d = S.semana[Number(el.dataset.d)], f = d.franjas[0];
+      const corte = Math.min(Math.max(f.desde + 60, 13 * 60), f.hasta - 90);
+      d.franjas = [{ desde: f.desde, hasta: corte }, { desde: corte + 60, hasta: f.hasta }];
+      break;
+    }
+    case "fr-quitar": { const d = S.semana[Number(el.dataset.d)]; d.franjas = [{ desde: d.franjas[0].desde, hasta: d.franjas[d.franjas.length - 1].hasta }]; break; }
+    case "buffer": S.buffer = Number(el.dataset.n); break;
+    case "tipo-cierre": S.formCierre = el.dataset.t; S.error = ""; break;
+    case "cerrar": {
+      const f = $("#c-fecha").value, m = $("#c-motivo").value.trim();
+      if (!f || f < hoy()) { S.error = "Elegí un día a partir de hoy."; break; }
+      if (S.formCierre === "parcial") {
+        const de = Number($("#c-desde").value), ha = Number($("#c-hasta").value);
+        if (ha <= de) { S.error = "El horario de fin tiene que ser después del de inicio."; break; }
+        S.cierres.push({ id: S.cid++, fecha: f, desde: de, hasta: ha, motivo: m });
+      } else {
+        if (cierreDia(f)) { S.error = "Ese día ya está cargado."; break; }
+        S.cierres.push({ id: S.cid++, fecha: f, desde: null, hasta: null, motivo: m });
+      }
+      S.error = ""; break;
+    }
+    case "borrar-cierre": S.cierres = S.cierres.filter(c => c.id !== id); break;
+    default: return;
+  }
+  render();
+}
+
+function cambios(e) {
+  const el = e.target, a = el.dataset.a, id = Number(el.dataset.id);
+  if (a === "precio") { serv(id).precio = Math.max(0, Number(el.value) || 0); guardar(); }
+  if (a === "sena") { S.sena = Math.max(0, Number(el.value) || 0); guardar(); }
+  if (a === "activo") { serv(id).activo = el.checked; guardar(); }
+  if (a === "pedir-sena" && e.type === "change") { S.pedirSena = el.checked; render(); }
+  if (a && a.startsWith("sem-") && e.type === "change") {
+    const k = Number(el.dataset.d), v = Number(el.value), d = S.semana[k];
+    if (a === "sem-local") { if (!v) delete S.semana[k]; else S.semana[k] = d ? { ...d, local: v } : { local: v, franjas: [{ desde: 10 * 60, hasta: 19 * 60 }] }; }
+    render(); return;
+  }
+  if ((a === "fr-desde" || a === "fr-hasta") && e.type === "change") {
+    const d = S.semana[Number(el.dataset.d)], i = Number(el.dataset.i), v = Number(el.value), fr = d.franjas[i];
+    if (a === "fr-desde") { fr.desde = v; if (fr.hasta <= v) fr.hasta = v + 30; }
+    else fr.hasta = v;
+    // Que la segunda franja siempre empiece después de la primera
+    for (let j = 1; j < d.franjas.length; j++) {
+      const ant = d.franjas[j - 1], f = d.franjas[j];
+      if (f.desde <= ant.hasta) f.desde = ant.hasta + 30;
+      if (f.hasta <= f.desde) f.hasta = Math.min(f.desde + 30, 23 * 60 + 30);
+    }
+    render(); return;
+  }
+  if (a === "loc-nombre") { local(id).nombre = el.value.trim() || `Local ${id}`; guardar(); }
+  if (a === "loc-dir") { local(id).dir = el.value.trim(); guardar(); }
+  if (el.id === "nombre") S.nombre = el.value;
+  if (el.id === "tel") S.tel = el.value;
+  if (el.id === "comentario") S.comentario = el.value;
+  if (S.nt && e.type === "change" && (el.id === "nt-serv" || el.id === "nt-fecha")) {
+    leerNuevo();
+    if (el.id === "nt-serv") S.nt.serv = Number(el.value);
+    if (el.id === "nt-fecha" && el.value) S.nt.fecha = el.value;
+    S.nt.hora = null; render();
+  }
+}
+
+function arrancar(previo) {
+  S = previo && previo.v === 5 ? previo : (cargar() || estadoInicial());
+  // Si quedó guardada de otro día, se regenera para que la agenda arranque en hoy
+  if (S.creada !== hoy()) { const n = estadoInicial(); n.creada = hoy(); n.vista = S.vista || "cliente"; S = n; }
+  S.hoja = false;
+  const h = location.hash.slice(1);
+  if (h === "cliente" || h === "panel") S.vista = h;
+  window.claude?.hot?.snapshot?.(() => S);
+  render();
+}
+
+$("#app").addEventListener("click", acciones);
+$("#capa").addEventListener("click", acciones);
+$("#app").addEventListener("input", cambios);
+$("#app").addEventListener("change", cambios);
+$("#v-cliente").addEventListener("click", () => irVista("cliente"));
+$("#v-panel").addEventListener("click", () => irVista("panel"));
+$("#reset").addEventListener("click", () => { const v = S.vista; S = estadoInicial(); S.creada = hoy(); S.vista = v; render(); });
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h === "cliente" || h === "panel") irVista(h, true); });
+addEventListener("keydown", e => { if (e.key === "Escape" && S.hoja) { S.hoja = false; render(); } });
+
+if (window.claude?.use) window.claude.use("downloads").then(d => { DL = d; if (S && S.hoja === "comprobante") render(); }).catch(() => {});
+if (window.claude?.hot?.ready) window.claude.hot.ready(d => arrancar(d)); else arrancar(window.claude?.hot?.data);
+}
+
+</script>
+</body>
+</html>

@@ -1,21 +1,25 @@
 // Valida la ficha de un negocio antes de instalarlo.
-// Uso: node scripts/validar-ficha.mjs clientes/<nombre-corto>/ficha.json
+// Uso: node scripts/validar-ficha.mjs ../turnera-clientes/<clave>/ficha.json
 // Necesita: npm i -D ajv ajv-formats
 import { readFileSync, existsSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 import Ajv2020 from "ajv/dist/2020.js";
 import addFormats from "ajv-formats";
 
 const ruta = process.argv[2];
 if (!ruta) {
-  console.error("Uso: node scripts/validar-ficha.mjs clientes/<nombre-corto>/ficha.json");
+  console.error("Uso: node scripts/validar-ficha.mjs ../turnera-clientes/<clave>/ficha.json");
   process.exit(1);
 }
 
 const leer = (p) => JSON.parse(readFileSync(p, "utf8"));
 const ficha = leer(ruta);
-// El formato se busca donde indica el campo "$schema" de la ficha
-const schema = leer(join(dirname(ruta), ficha.$schema ?? "../ficha.schema.json"));
+// El formato se busca donde indica el campo "$schema" de la ficha; si no está ahí (fichas del repo privado
+// de clientes), se usa el de este repo.
+const junto = join(dirname(ruta), ficha.$schema ?? "../ficha.schema.json");
+const delRepo = join(dirname(fileURLToPath(import.meta.url)), "..", "clientes", "ficha.schema.json");
+const schema = leer(existsSync(junto) ? junto : delRepo);
 
 const errores = [];
 const faltantes = [];
