@@ -5,7 +5,7 @@ import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { aceptarCambio, elegirOtroCambio, rechazarCambio } from "./acciones";
 
 type Profesional = { id: number; nombre: string; color: string };
-type Slot = { inicio: string; hora: string };
+type Slot = { inicio: string; hora: string; local: number | null };
 
 const TZ = ZONA_HORARIA;
 
@@ -37,12 +37,14 @@ export function RespuestaCambio({
   profesionalId,
   sena,
   diasVisibles,
+  locales,
 }: {
   token: string;
   servicioId: number;
   profesionalId: number; // el del horario propuesto: arranca elegido
   sena: string | null; // monto formateado si hay seña cobrada
   diasVisibles: number;
+  locales: Record<number, string> | null; // con más de un local, se muestra en cuál cae el horario
 }) {
   const [modo, setModo] = useState<"botones" | "otro" | "cancelar">("botones");
   const [error, setError] = useState<string | null>(null);
@@ -69,6 +71,7 @@ export function RespuestaCambio({
         servicioId={servicioId}
         profesionalInicial={profesionalId}
         diasVisibles={diasVisibles}
+        locales={locales}
         pendiente={pendiente}
         aviso={aviso}
         onConfirmar={(prof, slot) => hacer(() => elegirOtroCambio(token, prof, slot.inicio))}
@@ -135,6 +138,7 @@ function OtroHorario({
   servicioId,
   profesionalInicial,
   diasVisibles,
+  locales,
   pendiente,
   aviso,
   onConfirmar,
@@ -144,6 +148,7 @@ function OtroHorario({
   servicioId: number;
   profesionalInicial: number;
   diasVisibles: number;
+  locales: Record<number, string> | null;
   pendiente: boolean;
   aviso: React.ReactNode;
   onConfirmar: (profesionalId: number, slot: Slot) => void;
@@ -235,6 +240,9 @@ function OtroHorario({
           <p className="mt-3 text-sm text-suave">No hay horarios libres ese día. Probá con otro.</p>
         ) : (
           <div className="mt-3 grid grid-cols-4 gap-2">
+            {locales && slots[0].local !== null && locales[slots[0].local] && (
+              <p className="col-span-4 text-sm text-suave">En {locales[slots[0].local]}</p>
+            )}
             {slots.map((s) => (
               <button
                 key={s.inicio}

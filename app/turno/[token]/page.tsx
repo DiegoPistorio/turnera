@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { query } from "@/lib/db";
 import { negocio } from "@/lib/negocio";
 import { ZONA_HORARIA } from "@/lib/zona-horaria";
+import { textoLocal } from "@/lib/locales";
+import { nombresDeLocales } from "@/lib/locales-db";
 import { Marca } from "@/components/Marca";
 import { reconciliarTurno } from "@/lib/pagos";
 import { Actualizar } from "./Actualizar";
@@ -34,6 +36,7 @@ type Turno = {
   inicio_anterior: Date | null;
   profesional_anterior: string | null;
   propuesta_vence_en: Date | null;
+  local: { nombre: string; direccion: string } | null; // solo si el negocio tiene más de un local activo
 };
 
 // Un pendiente con el plazo cumplido se muestra como vencido aunque todavía no se haya marcado
@@ -48,11 +51,14 @@ async function buscarTurno(token: string) {
                FROM pagos g WHERE g.turno_id = t.id) AS devolucion,
             t.inicio - now() >= make_interval(hours => $2::int) AS puede_cancelar,
             s.nombre AS servicio, p.nombre AS profesional, t.servicio_id, t.profesional_id,
-            t.reprogramacion, t.inicio_anterior, pa.nombre AS profesional_anterior, t.propuesta_vence_en
+            t.reprogramacion, t.inicio_anterior, pa.nombre AS profesional_anterior, t.propuesta_vence_en,
+            CASE WHEN l.id IS NOT NULL AND (SELECT count(*) FROM locales WHERE activo) > 1
+                 THEN json_build_object('nombre', l.nombre, 'direccion', l.direccion) END AS local
        FROM turnos t
        JOIN servicios s     ON s.id = t.servicio_id
        JOIN profesionales p ON p.id = t.profesional_id
        LEFT JOIN profesionales pa ON pa.id = t.profesional_anterior_id
+       LEFT JOIN locales l  ON l.id = t.local_id
       WHERE t.token = $1`,
     [token, negocio().cancelacion.horasAntes]
   );
@@ -106,6 +112,12 @@ export default async function TurnoPage({
       <dd className="text-right font-semibold">{t.servicio}</dd>
       <dt className="text-suave">Te atiende</dt>
       <dd className="text-right font-semibold">{t.profesional}</dd>
+      {t.local && (
+        <>
+          <dt className="text-suave">Dónde</dt>
+          <dd className="text-right font-semibold">{textoLocal(t.local)}</dd>
+        </>
+      )}
       <dt className="text-suave">Cuándo</dt>
       <dd className="text-right font-semibold first-letter:uppercase">{cuando}</dd>
       <dt className="text-suave">Precio</dt>
@@ -189,6 +201,7 @@ export default async function TurnoPage({
             profesionalId={t.profesional_id}
             sena={t.sena_pagada ? pesos.format(Number(t.sena)) : null}
             diasVisibles={negocio().diasVisibles}
+            locales={await nombresDeLocales()}
           />
         </div>
       </>

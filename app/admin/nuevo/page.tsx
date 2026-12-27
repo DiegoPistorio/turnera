@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { ZONA_HORARIA } from "@/lib/zona-horaria";
+import { nombresDeLocales } from "@/lib/locales-db";
 import { NuevoTurnoForm, type Profesional, type Servicio } from "./NuevoTurnoForm";
 
 export default async function NuevoTurnoPage({ searchParams }: { searchParams: Promise<{ fecha?: string }> }) {
@@ -39,7 +40,12 @@ export default async function NuevoTurnoPage({ searchParams }: { searchParams: P
         </Link>
         <h1 className="text-[1.75rem] font-titulo font-bold tracking-tight">Nuevo turno</h1>
       </div>
-      <NuevoTurnoForm servicios={servicios} profesionales={profesionales} fechaInicial={fecha} />
+      <NuevoTurnoForm
+        servicios={servicios}
+        profesionales={profesionales}
+        fechaInicial={fecha}
+        locales={await nombresDeLocales()}
+      />
     </main>
   );
 }

@@ -5,6 +5,7 @@ import { authOptions } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { cuando } from "@/lib/reprogramacion";
+import { nombresDeLocales } from "@/lib/locales-db";
 import { ReprogramarForm, type ProfesionalOpcion } from "./ReprogramarForm";
 
 const TZ = ZONA_HORARIA;
@@ -91,6 +92,7 @@ export default async function ReprogramarPage({ params }: { params: Promise<{ id
           profesionalInicial={profesionales.some((p) => p.id === t.profesional_id) ? t.profesional_id : profesionales[0].id}
           fechaInicial={fecha}
           esperando={t.esperando}
+          locales={await nombresDeLocales()}
         />
       )}
     </main>

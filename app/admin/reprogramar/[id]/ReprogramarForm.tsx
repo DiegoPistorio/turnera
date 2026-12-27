@@ -5,7 +5,7 @@ import Link from "next/link";
 import { proponerCambio } from "../../acciones";
 
 export type ProfesionalOpcion = { id: number; nombre: string; color: string };
-type Slot = { inicio: string; hora: string };
+type Slot = { inicio: string; hora: string; local: number | null };
 
 const campo =
   "mt-3 h-13 w-full rounded-xl border border-borde bg-superficie px-4 text-lg outline-none focus:border-acento focus:ring-2 focus:ring-acento/20";
@@ -18,6 +18,7 @@ export function ReprogramarForm({
   profesionalInicial,
   fechaInicial,
   esperando,
+  locales,
 }: {
   turnoId: number;
   token: string;
@@ -26,6 +27,7 @@ export function ReprogramarForm({
   profesionalInicial: number;
   fechaInicial: string;
   esperando: boolean; // ya tiene un cambio sin responder: se reemplaza por el nuevo
+  locales: Record<number, string> | null; // con más de un local, se muestra en cuál cae el horario
 }) {
   const [profesionalId, setProfesionalId] = useState(profesionalInicial);
   const [fecha, setFecha] = useState(fechaInicial);
@@ -142,6 +144,9 @@ export function ReprogramarForm({
           <p className="mt-4 text-sm text-suave">No hay horarios libres ese día. Probá con otro.</p>
         ) : (
           <div className="mt-4 grid grid-cols-4 gap-2">
+            {locales && slots[0].local !== null && locales[slots[0].local] && (
+              <p className="col-span-4 text-sm text-suave">En {locales[slots[0].local]}</p>
+            )}
             {slots.map((s) => (
               <button
                 key={s.inicio}

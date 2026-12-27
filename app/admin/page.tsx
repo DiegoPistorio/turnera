@@ -34,6 +34,7 @@ type TurnoAgenda = {
   servicio: string;
   profesional: string;
   color: string;
+  local: string | null; // solo si el negocio tiene más de un local activo
 };
 
 const TZ = ZONA_HORARIA;
@@ -73,12 +74,14 @@ const SQL = `
          CASE WHEN t.estado = 'pendiente' THEN to_char(t.vence_en AT TIME ZONE $2, 'HH24:MI') END AS vence,
          c.nombre AS cliente, c.telefono,
          s.nombre AS servicio,
-         p.nombre AS profesional, p.color
+         p.nombre AS profesional, p.color,
+         CASE WHEN (SELECT count(*) FROM locales WHERE activo) > 1 THEN l.nombre END AS local
     FROM turnos t
     JOIN clientes c      ON c.id = t.cliente_id
     JOIN servicios s     ON s.id = t.servicio_id
     JOIN profesionales p ON p.id = t.profesional_id
     LEFT JOIN profesionales pa ON pa.id = t.profesional_anterior_id
+    LEFT JOIN locales l  ON l.id = t.local_id
    WHERE (t.inicio AT TIME ZONE $2)::date = $1::date
      AND ($3::int IS NULL OR p.usuario_id = $3)
      AND NOT (t.estado = 'vencido' OR (t.estado = 'pendiente' AND t.vence_en < now())) -- web impagos: nunca existieron
@@ -292,6 +295,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                       <p className="truncate text-sm text-suave">
                         {t.servicio}, con {t.profesional}
                       </p>
+                      {t.local && <p className="truncate text-sm text-suave">En {t.local}</p>}
                       <Sena t={t} />
                     </div>
                     <span
