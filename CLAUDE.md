@@ -14,8 +14,9 @@ senior y prefiere explicaciones concretas, con los comandos exactos.
 - PostgreSQL 17 con `pg`, **sin ORM**: SQL a mano, siempre con parámetros (`$1`, `$2`), nunca concatenando valores.
 - NextAuth v4 (credenciales, JWT de 30 días). Roles: `admin` (ve todo) y `profesional` (solo sus turnos).
 - Mercado Pago: Checkout Pro + OAuth. El negocio vincula **su** cuenta desde el panel; la plata va directo a él.
-- Deploy: Coolify en el VPS de Diego (DonWeb, 2 vCPU / 4 GB RAM). Cada `git push` a `main` despliega la
-  instalación de King Black (`turnera.66.97.37.3.sslip.io`). Dominio disponible: `nexods.com.ar`.
+- Deploy: Coolify en el VPS de Diego (DonWeb, 2 vCPU / 4 GB RAM). King Black
+  (`turnera.66.97.37.3.sslip.io`) se despliega desde `prod-kingblack`; un push a `main` no publica nada en
+  producción. Dominio disponible: `nexods.com.ar`.
 
 ## Comandos
 
