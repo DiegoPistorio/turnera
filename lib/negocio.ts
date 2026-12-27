@@ -63,6 +63,7 @@ export type Negocio = {
     comentario: boolean; // "Comentario para <profesional> (opcional)" en el último paso
     politica: boolean; // muestra el texto de política en el último paso
     consultas: boolean; // botones de WhatsApp e Instagram al final de los servicios (los que estén cargados)
+    intervaloMinutos: number; // cada cuánto se ofrecen horarios (15 = 10:00, 10:15...; 30 = 10:00, 10:30...)
   };
   whatsapp: string; // vacío si todavía no se cargó
   instagram: string;
@@ -75,6 +76,7 @@ export type Negocio = {
 };
 
 const COLOR = /^#[0-9a-f]{6}$/i;
+const INTERVALOS = [5, 10, 15, 20, 30, 60]; // dividen la hora en partes iguales
 const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // Revisa el config campo por campo y junta todos los errores, así se corrigen de una vez
@@ -148,6 +150,9 @@ function validar(datos: unknown): string[] {
   const reserva = grupo("reserva");
   if (reserva) {
     for (const c of ["saltarProfesionalUnico", "categorias", "comentario", "politica", "consultas"]) siNo(reserva, c, `reserva.${c}`);
+    if (!INTERVALOS.includes(reserva.intervaloMinutos as number)) {
+      errores.push(`reserva.intervaloMinutos: tiene que ser ${INTERVALOS.join(", ")}.`);
+    }
   }
   texto(d, "whatsapp", "whatsapp", true);
   texto(d, "instagram", "instagram", true);

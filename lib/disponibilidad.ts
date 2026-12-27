@@ -1,5 +1,6 @@
 import type { Pool, PoolClient } from "pg";
 import { pool, query } from "@/lib/db";
+import { negocio } from "@/lib/negocio";
 
 export type Slot = { inicio: string; hora: string };
 
@@ -10,19 +11,20 @@ export async function vencerPendientes(db: Pool | PoolClient = pool) {
 }
 
 // Devuelve los horarios libres de un profesional para un servicio en una fecha.
-// Todo el cálculo lo hace Postgres: genera candidatos cada 15 min dentro de las
+// Todo el cálculo lo hace Postgres: genera candidatos cada `reserva.intervaloMinutos` del config dentro de las
 // franjas de atención y descarta los que pisan un turno activo o un bloqueo.
 const SQL = `
 WITH params AS (
   SELECT $1::int AS prof, $2::int AS serv, $3::date AS fecha,
          -- un servicio dado de baja ya no se reserva, pero un turno existente igual se puede reprogramar
          (SELECT duracion_min FROM servicios WHERE id = $2 AND (activo OR $4::uuid IS NOT NULL)) AS dur,
-         $4::uuid AS excluir -- al reprogramar, el propio turno no cuenta como ocupado
+         $4::uuid AS excluir, -- al reprogramar, el propio turno no cuenta como ocupado
+         make_interval(mins => $5::int) AS paso
 ),
 franjas AS (
   SELECT (p.fecha + h.hora_inicio) AT TIME ZONE 'America/Argentina/Buenos_Aires' AS ini,
          (p.fecha + h.hora_fin)    AT TIME ZONE 'America/Argentina/Buenos_Aires' AS fin,
-         p.dur
+         p.dur, p.paso
   FROM params p
   JOIN horarios h ON h.profesional_id = p.prof
                  AND h.dia_semana = EXTRACT(DOW FROM p.fecha)
@@ -32,7 +34,7 @@ franjas AS (
 candidatos AS (
   SELECT gs AS inicio, gs + make_interval(mins => f.dur) AS fin
   FROM franjas f,
-       generate_series(f.ini, f.fin - make_interval(mins => f.dur), interval '15 minutes') AS gs
+       generate_series(f.ini, f.fin - make_interval(mins => f.dur), f.paso) AS gs
 )
 SELECT c.inicio,
        to_char(c.inicio AT TIME ZONE 'America/Argentina/Buenos_Aires', 'HH24:MI') AS hora
@@ -63,6 +65,7 @@ export async function obtenerDisponibilidad(
     servicioId,
     fecha,
     excluirTurno,
+    negocio().reserva.intervaloMinutos,
   ]);
   return rows.map((r) => ({ inicio: r.inicio.toISOString(), hora: r.hora }));
 }

@@ -26,7 +26,8 @@
     "categorias": false,
     "comentario": false,
     "politica": false,
-    "consultas": false
+    "consultas": false,
+    "intervaloMinutos": 15
   },
   "whatsapp": "",
   "instagram": "",
