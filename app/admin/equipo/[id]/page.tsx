@@ -4,16 +4,32 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { negocio } from "@/lib/negocio";
+import type { Semana } from "../acciones";
 import { ProfesionalForm, type ProfesionalInicial } from "./ProfesionalForm";
+
+type FilaHorario = { dia_semana: number; desde: string; hasta: string; local_id: number | null };
+
+// Las filas de la tabla horarios, como las muestra el editor: un día por posición, con sus franjas en orden
+function armarSemana(filas: FilaHorario[]): Semana {
+  const semana: Semana = Array(7).fill(null);
+  for (const f of filas) {
+    const dia = (semana[f.dia_semana] ??= { local: f.local_id, franjas: [] });
+    dia.franjas.push({ desde: f.desde, hasta: f.hasta });
+  }
+  return semana;
+}
 
 export default async function EditarProfesionalPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
   if (session?.user.rol === "profesional") redirect("/admin");
 
   const { id } = await params;
-  const servicios = await query<{ id: number; nombre: string; activo: boolean }>(
-    `SELECT id, nombre, activo FROM servicios ORDER BY activo DESC, nombre`
-  );
+  const [servicios, locales] = await Promise.all([
+    query<{ id: number; nombre: string; activo: boolean }>(
+      `SELECT id, nombre, activo FROM servicios ORDER BY activo DESC, nombre`
+    ),
+    query<{ id: number; nombre: string }>(`SELECT id, nombre FROM locales WHERE activo ORDER BY id`),
+  ]);
 
   let inicial: ProfesionalInicial;
   if (id === "nuevo") {
@@ -21,7 +37,7 @@ export default async function EditarProfesionalPage({ params }: { params: Promis
       id: null,
       nombre: "",
       color: "",
-      dias: negocio().diasAtencion,
+      semana: Array(7).fill(null),
       servicios: servicios.filter((s) => s.activo).map((s) => s.id),
       activo: true,
       acceso: false,
@@ -37,7 +53,6 @@ export default async function EditarProfesionalPage({ params }: { params: Promis
       nombre: string;
       color: string;
       activo: boolean;
-      dias: number[];
       servicios: number[];
       email: string | null;
       acceso: boolean;
@@ -45,7 +60,6 @@ export default async function EditarProfesionalPage({ params }: { params: Promis
       turnos_futuros: number;
     }>(
       `SELECT p.id, p.nombre, p.color, p.activo,
-              COALESCE((SELECT array_agg(DISTINCT dia_semana) FROM horarios WHERE profesional_id = p.id), '{}') AS dias,
               COALESCE((SELECT array_agg(servicio_id) FROM profesional_servicios WHERE profesional_id = p.id), '{}') AS servicios,
               u.email, COALESCE(u.activo, false) AS acceso, (u.id IS NOT NULL) AS tiene_usuario,
               (SELECT count(*)::int FROM turnos t
@@ -57,11 +71,17 @@ export default async function EditarProfesionalPage({ params }: { params: Promis
       [num]
     );
     if (!p) notFound();
+    const horarios = await query<FilaHorario>(
+      `SELECT dia_semana, to_char(hora_inicio, 'HH24:MI') AS desde, to_char(hora_fin, 'HH24:MI') AS hasta, local_id
+         FROM horarios WHERE profesional_id = $1
+        ORDER BY dia_semana, hora_inicio`,
+      [num]
+    );
     inicial = {
       id: p.id,
       nombre: p.nombre,
       color: p.color,
-      dias: p.dias,
+      semana: armarSemana(horarios),
       servicios: p.servicios,
       activo: p.activo,
       acceso: p.acceso,
@@ -88,9 +108,8 @@ export default async function EditarProfesionalPage({ params }: { params: Promis
       <ProfesionalForm
         inicial={inicial}
         servicios={servicios}
-        horario={`${negocio().horario.apertura} a ${negocio().horario.cierre}`}
-        diasAtencion={negocio().diasAtencion}
-        diasFuera={inicial.dias.filter((d) => !negocio().diasAtencion.includes(d))}
+        locales={locales}
+        spa={negocio().estilo === "spa"}
       />
     </main>
   );

@@ -2,13 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { guardarProfesional } from "../acciones";
+import { guardarProfesional, revisarHorarios, type Semana, type TurnoAfectado } from "../acciones";
+import { EditorHorarios } from "./EditorHorarios";
 
 export type ProfesionalInicial = {
   id: number | null;
   nombre: string;
   color: string;
-  dias: number[];
+  semana: Semana;
   servicios: number[];
   activo: boolean;
   acceso: boolean;
@@ -19,18 +20,6 @@ export type ProfesionalInicial = {
 
 // Colores para distinguir a cada profesional en la agenda (legibles sobre fondo oscuro)
 const COLORES = ["#ec4899", "#0ea5e9", "#22c55e", "#f97316", "#a855f7", "#eab308", "#ef4444", "#14b8a6"];
-const DIAS = [
-  { n: 1, corto: "Lun" },
-  { n: 2, corto: "Mar" },
-  { n: 3, corto: "Mié" },
-  { n: 4, corto: "Jue" },
-  { n: 5, corto: "Vie" },
-  { n: 6, corto: "Sáb" },
-  { n: 0, corto: "Dom" },
-];
-
-const DIAS_PLURAL = ["domingos", "lunes", "martes", "miércoles", "jueves", "viernes", "sábados"];
-
 const campo =
   "mt-1.5 h-13 w-full rounded-xl border border-borde bg-superficie px-4 text-lg outline-none focus:border-acento focus:ring-2 focus:ring-acento/20";
 
@@ -79,20 +68,20 @@ function Interruptor({
 export function ProfesionalForm({
   inicial,
   servicios,
-  horario,
-  diasAtencion,
-  diasFuera,
+  locales,
+  spa,
 }: {
   inicial: ProfesionalInicial;
   servicios: { id: number; nombre: string; activo: boolean }[];
-  horario: string;
-  diasAtencion: number[];
-  diasFuera: number[]; // días con horarios cargados que no están en diasAtencion: no se muestran ni se tocan
+  locales: { id: number; nombre: string }[];
+  spa: boolean;
 }) {
   const router = useRouter();
   const [nombre, setNombre] = useState(inicial.nombre);
   const [color, setColor] = useState(inicial.color || COLORES[0]);
-  const [dias, setDias] = useState<number[]>(inicial.dias);
+  const [semana, setSemanaEditada] = useState<Semana>(inicial.semana);
+  // Turnos futuros que quedan fuera del horario nuevo: se muestran antes de guardar (null = no se revisó)
+  const [afectados, setAfectados] = useState<TurnoAfectado[] | null>(null);
   const [elegidos, setElegidos] = useState<number[]>(inicial.servicios);
   const [activo, setActivo] = useState(inicial.activo);
   const [acceso, setAcceso] = useState(inicial.acceso);
@@ -104,20 +93,37 @@ export function ProfesionalForm({
   const colores = COLORES.includes(color) ? COLORES : [color, ...COLORES];
   const alternar = (lista: number[], x: number) => (lista.includes(x) ? lista.filter((y) => y !== x) : [...lista, x]);
 
-  function guardar() {
+  function setSemana(s: Semana) {
+    setSemanaEditada(s);
+    setAfectados(null);
+  }
+
+  // `igual`: ya vio los turnos que quedan fuera del horario y guarda de todos modos
+  function guardar(igual = false) {
     setError(null);
-    if (!activo && inicial.activo && inicial.turnosFuturos > 0) {
+    if (!igual && !activo && inicial.activo && inicial.turnosFuturos > 0) {
       const ok = window.confirm(
         `${inicial.nombre} tiene ${inicial.turnosFuturos} turnos reservados a futuro. Al desactivarlo deja de recibir reservas nuevas, pero esos turnos siguen en la agenda: avisale a esos clientes. ¿Continuar?`
       );
       if (!ok) return;
     }
     iniciar(async () => {
+      if (!igual && inicial.id !== null && inicial.turnosFuturos > 0) {
+        const revision = await revisarHorarios(inicial.id, semana);
+        if (revision.error) {
+          setError(revision.error);
+          return;
+        }
+        if (revision.turnos?.length) {
+          setAfectados(revision.turnos);
+          return;
+        }
+      }
       const r = await guardarProfesional({
         id: inicial.id,
         nombre,
         color,
-        dias,
+        semana,
         servicios: elegidos,
         activo,
         acceso,
@@ -158,26 +164,13 @@ export function ProfesionalForm({
       </div>
 
       <div>
-        <span className="text-sm font-medium">Días que trabaja</span>
-        <span className="ml-2 text-sm text-suave">de {horario}</span>
-        <div className="mt-2 grid grid-cols-4 gap-2">
-          {DIAS.filter((d) => diasAtencion.includes(d.n)).map((d) => (
-            <Chip key={d.n} activo={dias.includes(d.n)} onClick={() => setDias((l) => alternar(l, d.n))}>
-              {d.corto}
-            </Chip>
-          ))}
-        </div>
-        {diasFuera.length > 0 && (
-          <p className="mt-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm text-amber-200">
-            También tiene horarios cargados los{" "}
-            {DIAS.filter((d) => diasFuera.includes(d.n))
-              .map((d) => DIAS_PLURAL[d.n])
-              .join(", ")
-              .replace(/, ([^,]*)$/, " y $1")}
-            , que no están entre los días de atención del negocio. Este editor no los muestra ni los cambia: al
-            guardar quedan como están.
-          </p>
-        )}
+        <span className="text-sm font-medium">Horarios</span>
+        <p className="text-sm text-suave">
+          {locales.length > 1
+            ? "Elegí en qué local atiende cada día y en qué horario. Si corta al mediodía, agregá un segundo horario."
+            : "Elegí qué días atiende y en qué horario. Si corta al mediodía, agregá un segundo horario."}
+        </p>
+        <EditorHorarios semana={semana} onChange={setSemana} locales={locales} spa={spa} />
       </div>
 
       <div>
@@ -247,12 +240,31 @@ export function ProfesionalForm({
               {error}
             </p>
           )}
+          {afectados && (
+            <div role="alert" className="mb-3 max-h-[45dvh] overflow-y-auto rounded-xl border border-amber-400/40 bg-amber-400/10 px-4 py-3 text-sm">
+              <p className="font-semibold text-amber-200">
+                {afectados.length === 1
+                  ? "1 turno ya reservado queda fuera de este horario:"
+                  : `${afectados.length} turnos ya reservados quedan fuera de este horario:`}
+              </p>
+              <ul className="mt-2 space-y-1">
+                {afectados.map((t) => (
+                  <li key={t.id}>
+                    {t.cuando}, {t.cliente} ({t.servicio}), {t.motivo}
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-2 text-suave">
+                No se cancelan solos: si guardás igual, siguen en la agenda. Avisales o cambialos de horario.
+              </p>
+            </div>
+          )}
           <button
-            onClick={guardar}
+            onClick={() => guardar(afectados !== null)}
             disabled={pendiente}
             className="h-14 w-full rounded-2xl bg-acento text-lg font-semibold text-sobre-acento transition-transform active:scale-[0.98] disabled:opacity-60"
           >
-            {pendiente ? "Guardando…" : "Guardar"}
+            {pendiente ? "Guardando…" : afectados ? "Guardar igual" : "Guardar"}
           </button>
         </div>
       </div>

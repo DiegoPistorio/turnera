@@ -16,8 +16,6 @@
   },
   "tipografias": "jost-cormorant",
   "diasVisibles": 21,
-  "horario": { "apertura": "10:00", "cierre": "19:00" },
-  "diasAtencion": [1, 2, 3, 4, 5, 6],
   "sena": { "activa": true, "monto": 5000, "minutosParaPagar": 15 },
   "cancelacion": { "desdeLaApp": false, "horasAntes": 24 },
   "politica": "Podés cancelar hasta 24 hs antes. La seña no se devuelve si cancelás.",

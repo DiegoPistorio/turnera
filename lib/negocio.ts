@@ -41,9 +41,6 @@ export type Negocio = {
   };
   tipografias: (typeof TIPOGRAFIAS)[number];
   diasVisibles: number; // cuántos días hacia adelante se puede reservar
-  // Horario de atención fijo. Cada profesional elige qué días trabaja dentro de este horario.
-  horario: { apertura: string; cierre: string };
-  diasAtencion: number[]; // 0 = domingo ... 6 = sábado
   // Seña por Mercado Pago al reservar desde la web (los turnos cargados en el panel no la piden).
   // Sin seña, el turno web queda confirmado al reservar.
   sena: {
@@ -77,7 +74,6 @@ export type Negocio = {
 
 const COLOR = /^#[0-9a-f]{6}$/i;
 const INTERVALOS = [5, 10, 15, 20, 30, 60]; // dividen la hora en partes iguales
-const HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // Revisa el config campo por campo y junta todos los errores, así se corrigen de una vez
 function validar(datos: unknown): string[] {
@@ -123,17 +119,6 @@ function validar(datos: unknown): string[] {
     errores.push(`tipografias: tiene que ser ${TIPOGRAFIAS.join(", ")}.`);
   }
   numero(d, "diasVisibles", "diasVisibles", 1);
-
-  const horario = grupo("horario");
-  if (horario) {
-    for (const c of ["apertura", "cierre"]) {
-      if (typeof horario[c] !== "string" || !HORA.test(horario[c] as string)) errores.push(`horario.${c}: tiene que ser una hora como 10:00.`);
-    }
-  }
-  const dias = d.diasAtencion;
-  if (!Array.isArray(dias) || dias.length === 0 || dias.some((x) => !Number.isInteger(x) || x < 0 || x > 6)) {
-    errores.push("diasAtencion: tiene que ser una lista de días del 0 (domingo) al 6 (sábado).");
-  }
 
   const sena = grupo("sena");
   if (sena) {
