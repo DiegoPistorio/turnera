@@ -45,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     "--negocio-borde": colores.borde,
     "--negocio-acento": colores.acento,
     "--negocio-acento-suave": colores.acentoSuave,
+    "--negocio-acento-claro": colores.acentoClaro,
     "--negocio-sobre-acento": colores.sobreAcento,
     ...tipografias(juego),
     colorScheme: esOscuro(colores.fondo) ? "dark" : "light",

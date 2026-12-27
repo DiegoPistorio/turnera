@@ -10,6 +10,7 @@
   --color-suave: var(--negocio-texto-suave);
   --color-acento: var(--negocio-acento);
   --color-acento-suave: var(--negocio-acento-suave);
+  --color-acento-claro: var(--negocio-acento-claro);
   --color-sobre-acento: var(--negocio-sobre-acento);
   --color-peligro: #f0625a;
   --color-peligro-suave: #3a1210;
@@ -18,6 +19,7 @@
 
   --font-sans: var(--fuente-texto), system-ui, sans-serif;
   --font-titulo: var(--fuente-titulo), var(--fuente-texto), sans-serif;
+  --font-mayusculas: var(--fuente-mayusculas), var(--fuente-titulo), serif;
 }
 
 html,
@@ -39,6 +41,18 @@ body {
     var(--color-poste-azul) 10px 15px,
     var(--color-texto) 15px 20px
   );
+}
+
+/* Estilo "spa": degradés hechos con el acento del negocio (botones, ícono de confirmado y barra de pasos) */
+.degrade-acento {
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--color-acento) 50%, var(--color-acento-claro)),
+    color-mix(in srgb, var(--color-acento) 90%, black)
+  );
+}
+.degrade-pasos {
+  background: linear-gradient(90deg, color-mix(in srgb, var(--color-acento) 90%, black), var(--color-acento-claro));
 }
 
 /* Carrusel de días sin barra de scroll visible */

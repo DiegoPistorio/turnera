@@ -7,7 +7,7 @@ import path from "node:path";
 //   public/negocios/<clave>/       → logo e íconos de las dos apps instalables
 // Solo para el servidor: a los componentes de cliente se les pasan los campos que usan.
 
-export const ESTILOS = ["barberia", "salon", "estudio"] as const;
+export const ESTILOS = ["barberia", "salon", "estudio", "spa"] as const;
 export const TIPOGRAFIAS = ["barlow", "jost-cormorant", "inter-montserrat", "dmsans-playfair"] as const;
 export const IMAGENES = [
   "logo.png",
@@ -22,9 +22,11 @@ export const IMAGENES = [
 export type Negocio = {
   clave: string; // sale de la variable NEGOCIO, no del archivo
   nombre: string;
+  bajada: string; // debajo del nombre en el encabezado del estilo "spa" (ej. "ESTÉTICA & BIENESTAR"); puede ir vacía
   // Nombres cortos de las dos apps instalables (se ven debajo del ícono: hasta unos 12 caracteres)
   nombreApp: { cliente: string; panel: string };
   // Estilo visual base. "barberia" suma detalles propios del rubro, como las franjas del poste en la reserva.
+  // "spa" es el diseño de la demo de Maby: encabezado con bajada, degradés del acento y tarjetas con borde.
   estilo: (typeof ESTILOS)[number];
   colores: {
     fondo: string;
@@ -34,6 +36,7 @@ export type Negocio = {
     borde: string;
     acento: string;
     acentoSuave: string; // fondo de resúmenes y botones apretados: el acento muy oscurecido
+    acentoClaro: string; // el acento más luminoso: precios, nombre y degradés del estilo "spa"
     sobreAcento: string; // texto encima del acento
   };
   tipografias: (typeof TIPOGRAFIAS)[number];
@@ -53,6 +56,14 @@ export type Negocio = {
     horasAntes: number; // hasta cuántas horas antes se puede cancelar (la seña no se devuelve)
   };
   politica: string; // texto de cancelación para el cliente
+  // Funciones de la reserva que cada negocio prende o apaga, con cualquier estilo
+  reserva: {
+    saltarProfesionalUnico: boolean; // con un solo profesional activo no pregunta "¿Con quién?": "Te atiende <nombre>."
+    categorias: boolean; // agrupa los servicios por categoría (y el panel deja cargarla)
+    comentario: boolean; // "Comentario para <profesional> (opcional)" en el último paso
+    politica: boolean; // muestra el texto de política en el último paso
+    consultas: boolean; // botones de WhatsApp e Instagram al final de los servicios (los que estén cargados)
+  };
   whatsapp: string; // vacío si todavía no se cargó
   instagram: string;
   // Cuando el negocio propone otro horario, el cliente tiene este plazo para responder (y siempre
@@ -90,6 +101,7 @@ function validar(datos: unknown): string[] {
   };
 
   texto(d, "nombre", "nombre");
+  texto(d, "bajada", "bajada", true);
   const apps = grupo("nombreApp");
   if (apps) {
     texto(apps, "cliente", "nombreApp.cliente");
@@ -99,7 +111,7 @@ function validar(datos: unknown): string[] {
 
   const colores = grupo("colores");
   if (colores) {
-    for (const c of ["fondo", "superficie", "texto", "textoSuave", "borde", "acento", "acentoSuave", "sobreAcento"]) {
+    for (const c of ["fondo", "superficie", "texto", "textoSuave", "borde", "acento", "acentoSuave", "acentoClaro", "sobreAcento"]) {
       if (typeof colores[c] !== "string" || !COLOR.test(colores[c] as string)) {
         errores.push(`colores.${c}: tiene que ser un color como #1a2b3c.`);
       }
@@ -133,6 +145,10 @@ function validar(datos: unknown): string[] {
     numero(cancelacion, "horasAntes", "cancelacion.horasAntes", 0);
   }
   texto(d, "politica", "politica");
+  const reserva = grupo("reserva");
+  if (reserva) {
+    for (const c of ["saltarProfesionalUnico", "categorias", "comentario", "politica", "consultas"]) siNo(reserva, c, `reserva.${c}`);
+  }
   texto(d, "whatsapp", "whatsapp", true);
   texto(d, "instagram", "instagram", true);
   const reprogramacion = grupo("reprogramacion");

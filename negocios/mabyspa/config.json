@@ -1,7 +1,8 @@
 {
   "nombre": "Maby Spa",
+  "bajada": "ESTÉTICA & BIENESTAR",
   "nombreApp": { "cliente": "Maby Spa", "panel": "Maby Panel" },
-  "estilo": "salon",
+  "estilo": "spa",
   "colores": {
     "fondo": "#0e0c0a",
     "superficie": "#1a1612",
@@ -10,15 +11,23 @@
     "borde": "#2f2820",
     "acento": "#d4af6a",
     "acentoSuave": "#2c2416",
+    "acentoClaro": "#f0d9a4",
     "sobreAcento": "#1a1206"
   },
   "tipografias": "jost-cormorant",
-  "diasVisibles": 14,
+  "diasVisibles": 21,
   "horario": { "apertura": "10:00", "cierre": "19:00" },
   "diasAtencion": [1, 2, 3, 4, 5],
   "sena": { "activa": true, "monto": 5000, "minutosParaPagar": 15 },
   "cancelacion": { "desdeLaApp": false, "horasAntes": 24 },
   "politica": "Podés cancelar hasta 24 hs antes. La seña no se devuelve si cancelás.",
+  "reserva": {
+    "saltarProfesionalUnico": true,
+    "categorias": true,
+    "comentario": true,
+    "politica": true,
+    "consultas": true
+  },
   "whatsapp": "",
   "instagram": "",
   "reprogramacion": { "horasParaResponder": 48, "horasMinimas": 2 }
