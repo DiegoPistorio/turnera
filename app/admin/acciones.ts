@@ -24,13 +24,15 @@ export async function cambiarEstado(id: number, estado: string): Promise<{ error
 
   try {
     await query(
+      // $2 lleva el tipo en cada uso: sin eso Postgres lo deduce como estado_turno en el SET y como texto en las
+      // comparaciones, y rechaza la consulta ("inconsistent types deduced for parameter $2")
       `UPDATE turnos t
-          SET estado = $2,
-              cancelado_por = CASE WHEN $2 = 'confirmado' THEN NULL ELSE t.cancelado_por END,
+          SET estado = $2::estado_turno,
+              cancelado_por = CASE WHEN $2::estado_turno = 'confirmado' THEN NULL ELSE t.cancelado_por END,
               -- Al reactivar, un cambio de horario que había quedado sin respuesta deja de esperarla
-              reprogramacion = CASE WHEN $2 = 'confirmado' AND t.reprogramacion = 'propuesta' THEN NULL
+              reprogramacion = CASE WHEN $2::estado_turno = 'confirmado' AND t.reprogramacion = 'propuesta' THEN NULL
                                     ELSE t.reprogramacion END,
-              propuesta_vence_en = CASE WHEN $2 = 'confirmado' THEN NULL ELSE t.propuesta_vence_en END
+              propuesta_vence_en = CASE WHEN $2::estado_turno = 'confirmado' THEN NULL ELSE t.propuesta_vence_en END
          FROM profesionales p
         WHERE t.id = $1
           AND p.id = t.profesional_id
