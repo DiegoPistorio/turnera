@@ -13,6 +13,7 @@ export type DatosServicio = {
   precio: number;
   activo: boolean;
   profesionales: number[];
+  categoria?: string; // undefined = el negocio no usa categorías: no se toca la que tenga
 };
 
 async function soloAdmin() {
@@ -28,6 +29,9 @@ export async function guardarServicio(d: DatosServicio): Promise<{ error?: strin
 
   const nombre = d.nombre.trim();
   const descripcion = d.descripcion.trim() || null;
+  const cambiaCategoria = d.categoria !== undefined;
+  const categoria = d.categoria?.trim() || null;
+  if (categoria && categoria.length > 40) return { error: "La categoría puede tener hasta 40 caracteres." };
   if (nombre.length < 2) return { error: "Ingresá el nombre del servicio." };
   if (!Number.isInteger(d.duracionMin) || d.duracionMin <= 0 || d.duracionMin % 15 !== 0) {
     return { error: "La duración tiene que ser de 15, 30, 45 minutos, etc." };
@@ -43,17 +47,18 @@ export async function guardarServicio(d: DatosServicio): Promise<{ error?: strin
     let id = d.id;
     if (id === null) {
       const { rows } = await client.query(
-        `INSERT INTO servicios (nombre, descripcion, duracion_min, precio, activo)
-         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
-        [nombre, descripcion, d.duracionMin, d.precio, d.activo]
+        `INSERT INTO servicios (nombre, descripcion, duracion_min, precio, activo, categoria)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+        [nombre, descripcion, d.duracionMin, d.precio, d.activo, categoria]
       );
       id = rows[0].id as number;
     } else {
       await client.query(
         `UPDATE servicios
-            SET nombre = $2, descripcion = $3, duracion_min = $4, precio = $5, activo = $6
+            SET nombre = $2, descripcion = $3, duracion_min = $4, precio = $5, activo = $6,
+                categoria = CASE WHEN $7 THEN $8 ELSE categoria END
           WHERE id = $1`,
-        [id, nombre, descripcion, d.duracionMin, d.precio, d.activo]
+        [id, nombre, descripcion, d.duracionMin, d.precio, d.activo, cambiaCategoria, categoria]
       );
     }
     // Qué profesionales lo hacen: se reemplaza la lista completa

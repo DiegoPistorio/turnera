@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { negocio } from "@/lib/negocio";
 import { ServicioForm, type ServicioInicial } from "./ServicioForm";
 
 export default async function EditarServicioPage({ params }: { params: Promise<{ id: string }> }) {
@@ -13,6 +14,14 @@ export default async function EditarServicioPage({ params }: { params: Promise<{
   const profesionales = await query<{ id: number; nombre: string; color: string }>(
     `SELECT id, nombre, color FROM profesionales WHERE activo ORDER BY nombre`
   );
+  // Las categorías ya usadas, para elegirlas sin volver a escribirlas (null si el negocio no usa categorías)
+  const categorias = negocio().reserva.categorias
+    ? (
+        await query<{ categoria: string }>(
+          `SELECT DISTINCT categoria FROM servicios WHERE categoria IS NOT NULL ORDER BY categoria`
+        )
+      ).map((c) => c.categoria)
+    : null;
 
   let inicial: ServicioInicial;
   if (id === "nuevo") {
@@ -20,6 +29,7 @@ export default async function EditarServicioPage({ params }: { params: Promise<{
       id: null,
       nombre: "",
       descripcion: "",
+      categoria: "",
       duracionMin: 30,
       precio: "",
       activo: true,
@@ -33,13 +43,14 @@ export default async function EditarServicioPage({ params }: { params: Promise<{
       id: number;
       nombre: string;
       descripcion: string | null;
+      categoria: string | null;
       duracion_min: number;
       precio: string;
       activo: boolean;
       profesionales: number[];
       turnos: number;
     }>(
-      `SELECT s.id, s.nombre, s.descripcion, s.duracion_min, s.precio, s.activo,
+      `SELECT s.id, s.nombre, s.descripcion, s.categoria, s.duracion_min, s.precio, s.activo,
               COALESCE(array_agg(ps.profesional_id) FILTER (WHERE ps.profesional_id IS NOT NULL), '{}') AS profesionales,
               (SELECT count(*)::int FROM turnos t WHERE t.servicio_id = s.id) AS turnos
          FROM servicios s
@@ -53,6 +64,7 @@ export default async function EditarServicioPage({ params }: { params: Promise<{
       id: s.id,
       nombre: s.nombre,
       descripcion: s.descripcion ?? "",
+      categoria: s.categoria ?? "",
       duracionMin: s.duracion_min,
       precio: String(Number(s.precio)),
       activo: s.activo,
@@ -75,7 +87,7 @@ export default async function EditarServicioPage({ params }: { params: Promise<{
           {inicial.id === null ? "Nuevo servicio" : "Editar servicio"}
         </h1>
       </div>
-      <ServicioForm inicial={inicial} profesionales={profesionales} />
+      <ServicioForm inicial={inicial} profesionales={profesionales} categorias={categorias} />
     </main>
   );
 }

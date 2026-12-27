@@ -8,6 +8,7 @@ export type ServicioInicial = {
   id: number | null;
   nombre: string;
   descripcion: string;
+  categoria: string;
   duracionMin: number;
   precio: string;
   activo: boolean;
@@ -30,13 +31,16 @@ function textoDuracion(min: number) {
 export function ServicioForm({
   inicial,
   profesionales,
+  categorias,
 }: {
   inicial: ServicioInicial;
   profesionales: { id: number; nombre: string; color: string }[];
+  categorias: string[] | null; // null = el negocio no usa categorías
 }) {
   const router = useRouter();
   const [nombre, setNombre] = useState(inicial.nombre);
   const [descripcion, setDescripcion] = useState(inicial.descripcion);
+  const [categoria, setCategoria] = useState(inicial.categoria);
   const [duracionMin, setDuracionMin] = useState(inicial.duracionMin);
   const [precio, setPrecio] = useState(inicial.precio);
   const [activo, setActivo] = useState(inicial.activo);
@@ -60,6 +64,7 @@ export function ServicioForm({
         id: inicial.id,
         nombre,
         descripcion,
+        categoria: categorias ? categoria : undefined,
         duracionMin,
         precio: monto,
         activo,
@@ -115,6 +120,26 @@ export function ServicioForm({
           className={`${campo} placeholder:text-suave/50`}
         />
       </label>
+
+      {categorias && (
+        <label className="block">
+          <span className="text-sm font-medium">Categoría</span>
+          <span className="ml-2 text-sm text-suave">opcional, agrupa la lista en la reserva</span>
+          <input
+            value={categoria}
+            onChange={(e) => setCategoria(e.target.value)}
+            list="categorias"
+            maxLength={40}
+            placeholder="Ej: Masajes"
+            className={`${campo} placeholder:text-suave/50`}
+          />
+          <datalist id="categorias">
+            {categorias.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+        </label>
+      )}
 
       <label className="block">
         <span className="text-sm font-medium">Precio</span>
