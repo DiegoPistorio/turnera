@@ -82,6 +82,9 @@ navegador (reservar como cliente y verlo en el panel).
   programa; las ramas `prod-*` no se tocan salvo que Diego lo pida.
 - Ningún cambio puede alterar lo que ve o hace una instalación existente sin que Diego lo pida. Si un cambio para
   un cliente afecta a otro, frená y preguntá antes de seguir.
+- Cuando compiles, levantes la app o saques capturas, hacelo en una copia aparte del código (`git worktree` en una
+  carpeta temporal) y en un puerto distinto de 3000, para no pisar el servidor y la carpeta `.next` de Diego. No
+  rehagas bases de datos locales sin avisar.
 - Si un cambio necesita migración, avisalo al final con el archivo y el paso de Coolify.
 - Ante una decisión de producto (qué ve el cliente, qué se cobra, qué se guarda), preguntá antes de programar.
 - El plan vigente está en `docs/plan-maby-spa.md`.
