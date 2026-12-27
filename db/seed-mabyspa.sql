@@ -17,8 +17,16 @@ INSERT INTO profesionales (nombre, color) VALUES ('Mabe', '#d4af6a');
 INSERT INTO profesional_servicios (profesional_id, servicio_id)
 SELECT p.id, s.id FROM profesionales p CROSS JOIN servicios s;
 
--- Lunes a viernes de 10 a 19 y sábados de 10 a 14 (dia_semana: 1 = lunes ... 6 = sábado)
-INSERT INTO horarios (profesional_id, dia_semana, hora_inicio, hora_fin)
-SELECT p.id, d, '10:00', '19:00' FROM profesionales p CROSS JOIN generate_series(1, 5) AS d;
-INSERT INTO horarios (profesional_id, dia_semana, hora_inicio, hora_fin)
-SELECT p.id, 6, '10:00', '14:00' FROM profesionales p;
+-- Dos locales provisorios (sin dirección hasta tener la ficha), con los días de la demo:
+-- Local 1 lunes, miércoles, viernes y sábado; Local 2 martes y jueves. De 10 a 19; el sábado, de 10 a 14.
+INSERT INTO locales (nombre, direccion) VALUES ('Local 1', ''), ('Local 2', '');
+
+INSERT INTO horarios (profesional_id, dia_semana, hora_inicio, hora_fin, local_id)
+SELECT p.id, d.dia, '10:00', d.fin, l.id
+FROM profesionales p
+CROSS JOIN (VALUES (1, '19:00'::time, 'Local 1'), (2, '19:00', 'Local 2'), (3, '19:00', 'Local 1'),
+                   (4, '19:00', 'Local 2'), (5, '19:00', 'Local 1'), (6, '14:00', 'Local 1')) AS d(dia, fin, local)
+JOIN locales l ON l.nombre = d.local;
+
+-- 15 minutos entre turnos (la fila de ajustes la crea schema.sql)
+UPDATE ajustes SET margen_min = 15 WHERE id = 1;

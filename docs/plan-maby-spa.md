@@ -90,6 +90,17 @@ comprobante (D). Lo que quedó:
 
 ### B. Locales, días por local, horarios con corte y tiempo entre turnos (8 a 12 h)
 
+Hecha en la rama `etapa-b`. Lo que quedó, además del pedido de abajo:
+
+- `horario` y `diasAtencion` ya no están en el config: cada profesional tiene su horario por día en Equipo (editor
+  nuevo para todos los negocios; los horarios cargados se muestran y se guardan tal cual).
+- El local solo se muestra (reserva, pantalla del turno, agenda, Cargar turno y cambios de horario) con dos o más
+  locales activos. Con uno, los horarios se guardan con ese local pero nada cambia a la vista.
+- Un local no se puede desactivar mientras algún horario lo use.
+- "Tiempo entre turnos" es una opción propia en "Más". El panel (Cargar turno y Cambiar horario) no usa el margen.
+- `seed.sql` (King Black) sigue sin locales; los dos de prueba están en `seed-mabyspa.sql`, con los días de la demo.
+- Migración `004-locales.sql`.
+
 > Mabe atiende sola en dos locales según el día, a veces con un corte al mediodía. Necesito:
 >
 > - Tabla `locales` (nombre, dirección, activo) y `local_id` opcional en `horarios` y en `turnos`. Con uno o
