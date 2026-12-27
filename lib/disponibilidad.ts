@@ -1,6 +1,5 @@
 import type { Pool, PoolClient } from "pg";
 import { pool, query } from "@/lib/db";
-import { negocio } from "@/lib/negocio";
 
 export type Slot = { inicio: string; hora: string };
 
@@ -11,8 +10,9 @@ export async function vencerPendientes(db: Pool | PoolClient = pool) {
 }
 
 // Devuelve los horarios libres de un profesional para un servicio en una fecha.
-// Todo el cálculo lo hace Postgres: genera candidatos cada `reserva.intervaloMinutos` del config dentro de las
-// franjas de atención y descarta los que pisan un turno activo o un bloqueo.
+// Todo el cálculo lo hace Postgres: genera candidatos cada `intervaloMinutos` (15 en el panel; en la reserva del
+// cliente, `reserva.intervaloMinutos` del config) dentro de las franjas de atención y descarta los que pisan un
+// turno activo o un bloqueo.
 const SQL = `
 WITH params AS (
   SELECT $1::int AS prof, $2::int AS serv, $3::date AS fecha,
@@ -58,14 +58,15 @@ export async function obtenerDisponibilidad(
   profesionalId: number,
   servicioId: number,
   fecha: string, // "YYYY-MM-DD"
-  excluirTurno: string | null = null
+  excluirTurno: string | null = null,
+  intervaloMinutos = 15
 ): Promise<Slot[]> {
   const rows = await query<{ inicio: Date; hora: string }>(SQL, [
     profesionalId,
     servicioId,
     fecha,
     excluirTurno,
-    negocio().reserva.intervaloMinutos,
+    intervaloMinutos,
   ]);
   return rows.map((r) => ({ inicio: r.inicio.toISOString(), hora: r.hora }));
 }
@@ -77,7 +78,8 @@ export type SlotConProfesionales = Slot & { profesionales: number[] };
 export async function obtenerDisponibilidadCualquiera(
   servicioId: number,
   fecha: string,
-  excluirTurno: string | null = null
+  excluirTurno: string | null = null,
+  intervaloMinutos = 15
 ): Promise<SlotConProfesionales[]> {
   const profesionales = await query<{ id: number }>(
     `SELECT p.id
@@ -90,7 +92,7 @@ export async function obtenerDisponibilidadCualquiera(
 
   const porHorario = new Map<string, SlotConProfesionales>();
   for (const { id } of profesionales) {
-    const slots = await obtenerDisponibilidad(id, servicioId, fecha, excluirTurno);
+    const slots = await obtenerDisponibilidad(id, servicioId, fecha, excluirTurno, intervaloMinutos);
     for (const s of slots) {
       const existente = porHorario.get(s.inicio);
       if (existente) existente.profesionales.push(id);

@@ -63,7 +63,7 @@ export type Negocio = {
     comentario: boolean; // "Comentario para <profesional> (opcional)" en el último paso
     politica: boolean; // muestra el texto de política en el último paso
     consultas: boolean; // botones de WhatsApp e Instagram al final de los servicios (los que estén cargados)
-    intervaloMinutos: number; // cada cuánto se ofrecen horarios (15 = 10:00, 10:15...; 30 = 10:00, 10:30...)
+    intervaloMinutos: number; // cada cuánto ofrece horarios la reserva del cliente (el panel, siempre cada 15)
   };
   whatsapp: string; // vacío si todavía no se cargó
   instagram: string;

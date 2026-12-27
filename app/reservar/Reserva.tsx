@@ -135,7 +135,7 @@ export function Reserva({
     if (!servicio || !profesional || paso !== 2) return;
     let cancelado = false;
     setSlots(null);
-    fetch(`/api/disponibilidad?profesional=${profesional.id}&servicio=${servicio.id}&fecha=${fecha}`)
+    fetch(`/api/disponibilidad?profesional=${profesional.id}&servicio=${servicio.id}&fecha=${fecha}&para=reserva`)
       .then((r) => r.json())
       .then((d) => !cancelado && setSlots(d.slots ?? []))
       .catch(() => !cancelado && setSlots([]));

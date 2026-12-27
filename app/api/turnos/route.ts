@@ -53,10 +53,10 @@ export async function POST(req: NextRequest) {
     await vencerPendientes();
     let candidatos: number[] = [];
     if (profesionalId > 0) {
-      const slots = await obtenerDisponibilidad(profesionalId, servicioId, fecha);
+      const slots = await obtenerDisponibilidad(profesionalId, servicioId, fecha, null, negocio().reserva.intervaloMinutos);
       if (slots.some((s) => s.inicio === inicio)) candidatos = [profesionalId];
     } else {
-      const slots = await obtenerDisponibilidadCualquiera(servicioId, fecha);
+      const slots = await obtenerDisponibilidadCualquiera(servicioId, fecha, null, negocio().reserva.intervaloMinutos);
       candidatos = slots.find((s) => s.inicio === inicio)?.profesionales ?? [];
     }
     if (candidatos.length === 0) {
