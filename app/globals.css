@@ -55,6 +55,19 @@ body {
   background: linear-gradient(90deg, color-mix(in srgb, var(--color-acento) 90%, black), var(--color-acento-claro));
 }
 
+/* Estilo "spa": lo que Chrome autocompleta conserva el fondo y el texto del config en vez de pintarse de azul.
+   Chrome no deja cambiar ese fondo: se tapa con una sombra interna del color de superficie (sumando el anillo
+   de foco de Tailwind, que también es una sombra) y se demora para siempre la transición a su color. */
+html[data-estilo="spa"] :is(input, textarea, select):is(:-webkit-autofill, :autofill) {
+  -webkit-text-fill-color: var(--color-texto);
+  caret-color: var(--color-texto);
+  box-shadow:
+    0 0 0 1000px var(--color-superficie) inset,
+    var(--tw-ring-offset-shadow, 0 0 #0000),
+    var(--tw-ring-shadow, 0 0 #0000);
+  transition: background-color 100000s ease-in-out 0s;
+}
+
 /* Carrusel de días sin barra de scroll visible */
 .sin-scrollbar {
   scrollbar-width: none;

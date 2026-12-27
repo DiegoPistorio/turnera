@@ -36,7 +36,7 @@ function esOscuro(color: string) {
 }
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
-  const { colores, tipografias: juego } = negocio();
+  const { colores, tipografias: juego, estilo: estiloVisual } = negocio();
   const estilo = {
     "--negocio-fondo": colores.fondo,
     "--negocio-superficie": colores.superficie,
@@ -52,7 +52,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   } as React.CSSProperties;
 
   return (
-    <html lang="es" style={estilo}>
+    <html lang="es" data-estilo={estiloVisual} style={estilo}>
       <body className="font-sans antialiased">{children}</body>
     </html>
   );
