@@ -20,7 +20,7 @@ const pesos = new Intl.NumberFormat("es-AR", {
   currency: "ARS",
   maximumFractionDigits: 0,
 });
-const TITULOS = ["¿Qué te hacés?", "¿Con quién?", "¿Cuándo?", "Último paso"];
+const TITULOS = ["¿Qué servicio querés?", "¿Con quién?", "¿Cuándo?", "Último paso"];
 const CUALQUIERA: Profesional = { id: 0, nombre: "El primero disponible", color: "" };
 
 function proximosDias(n: number) {
@@ -165,7 +165,7 @@ export default function ReservarPage() {
         <h1 className="mt-1 text-[2rem] font-titulo font-bold leading-tight tracking-tight">{TITULOS[paso]}</h1>
         <div className="mt-4 flex gap-1.5" role="progressbar" aria-valuenow={paso + 1} aria-valuemin={1} aria-valuemax={4}>
           {TITULOS.map((t, i) => (
-            <span key={t} className={`h-1.5 flex-1 rounded-full ${i <= paso ? "poste" : "bg-borde"}`} />
+            <span key={t} className={`h-1.5 flex-1 rounded-full ${i <= paso ? (NEGOCIO.estilo === "barberia" ? "poste" : "bg-acento") : "bg-borde"}`} />
           ))}
         </div>
       </header>
@@ -331,7 +331,7 @@ export default function ReservarPage() {
             <dd className="mt-2 border-t border-acento/20 pt-2 text-right font-semibold tabular-nums text-acento">
               {pesos.format(NEGOCIO.sena.monto)}
             </dd>
-            <dt className="text-suave">Resto en la barbería</dt>
+            <dt className="text-suave">Resto a pagar el día del turno</dt>
             <dd className="text-right font-semibold tabular-nums">
               {pesos.format(Math.max(Number(servicio.precio) - NEGOCIO.sena.monto, 0))}
             </dd>

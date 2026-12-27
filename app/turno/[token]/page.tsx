@@ -113,7 +113,7 @@ export default async function TurnoPage({
         <>
           <dt className="text-suave">Seña</dt>
           <dd className="text-right font-semibold tabular-nums">{pesos.format(Number(t.sena))}</dd>
-          <dt className="text-suave">Resto en la barbería</dt>
+          <dt className="text-suave">Resto a pagar el día del turno</dt>
           <dd className="text-right font-semibold tabular-nums">{pesos.format(saldo)}</dd>
         </>
       )}
@@ -219,8 +219,8 @@ export default async function TurnoPage({
             <BotonCancelar token={token} sena={t.sena_pagada ? pesos.format(Number(t.sena)) : null} />
           ) : (
             <p className="text-center text-sm text-suave">
-              Para cancelar con menos de {NEGOCIO.sena.horasMinimasCancelacion} hs de anticipación, escribile a la
-              barbería.
+              Para cancelar con menos de {NEGOCIO.sena.horasMinimasCancelacion} hs de anticipación, escribile a{" "}
+              {NEGOCIO.nombre}.
             </p>
           )}
         </div>

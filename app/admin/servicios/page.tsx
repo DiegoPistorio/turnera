@@ -67,7 +67,7 @@ export default async function ServiciosPage() {
                     )}
                   </p>
                   <p className="truncate text-sm text-suave">
-                    {s.duracion_min} min · {s.profesionales ?? "Ningún peluquero asignado"}
+                    {s.duracion_min} min · {s.profesionales ?? "Nadie del equipo lo hace"}
                   </p>
                 </div>
                 <span className="text-lg font-semibold tabular-nums">{pesos.format(Number(s.precio))}</span>

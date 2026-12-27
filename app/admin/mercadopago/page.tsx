@@ -100,7 +100,7 @@ export default async function MercadoPagoPage({
             Sin cuenta vinculada
           </p>
           <p className="mt-2 text-sm text-suave">
-            Te vamos a llevar a Mercado Pago para que ingreses con la cuenta de la barbería y autorices a la app a
+            Te vamos a llevar a Mercado Pago para que ingreses con la cuenta del negocio y autorices a la app a
             cobrar las señas y devolverlas cuando canceles un turno. Tu contraseña nunca pasa por esta app.
           </p>
           {problemas.length === 0 && (

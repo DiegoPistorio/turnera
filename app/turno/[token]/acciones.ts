@@ -24,7 +24,7 @@ export async function cancelarPorCliente(token: string): Promise<{ error?: strin
   const h = NEGOCIO.sena.horasMinimasCancelacion;
   const r = await cancelarTurno(t.id, "cliente", { horasAntes: h });
   if (r.error === "Ya pasó el plazo para cancelar.") {
-    return { error: `Solo se puede cancelar hasta ${h} ${h === 1 ? "hora" : "horas"} antes. Escribile a la barbería.` };
+    return { error: `Solo se puede cancelar hasta ${h} ${h === 1 ? "hora" : "horas"} antes. Escribile a ${NEGOCIO.nombre}.` };
   }
 
   revalidatePath(`/turno/${token}`);

@@ -111,7 +111,7 @@ export async function POST(req: NextRequest) {
       client.release();
     }
 
-    // 3. Preferencia de pago en Mercado Pago (con la cuenta de la barbería)
+    // 3. Preferencia de pago en Mercado Pago (con la cuenta del negocio)
     try {
       const preferencia = await crearPreferencia({
         turnoToken: turno.token,

@@ -12,7 +12,7 @@ export default async function MasPage() {
     ...(esAdmin
       ? [
           { href: "/admin/servicios", titulo: "Servicios y precios", detalle: "Agregar, editar o pausar servicios" },
-          { href: "/admin/peluqueros", titulo: "Peluqueros", detalle: "Equipo, días de trabajo y accesos" },
+          { href: "/admin/equipo", titulo: "Equipo", detalle: "Equipo, días de trabajo y accesos" },
           { href: "/admin/mercadopago", titulo: "Mercado Pago", detalle: "Cuenta donde se cobran las señas" },
         ]
       : []),

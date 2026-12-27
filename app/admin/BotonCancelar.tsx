@@ -68,7 +68,7 @@ export function BotonCancelar({ id, cliente, hora, sena }: Props) {
         onClick={() => hacer("barberia")}
         className={`${boton} ${peligro} block h-auto w-full py-2 text-left`}
       >
-        Lo cancela la barbería
+        Lo cancela el negocio
         <span className="block text-xs font-normal text-suave">Se le devuelven los {sena} por Mercado Pago.</span>
       </button>
       <button

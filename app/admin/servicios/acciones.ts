@@ -34,7 +34,7 @@ export async function guardarServicio(d: DatosServicio): Promise<{ error?: strin
   }
   if (!Number.isFinite(d.precio) || d.precio < 0) return { error: "Ingresá un precio válido." };
   if (d.activo && d.profesionales.length === 0) {
-    return { error: "Elegí al menos un peluquero que haga este servicio, o pausalo." };
+    return { error: "Elegí al menos un profesional que haga este servicio, o pausalo." };
   }
 
   const client = await pool.connect();
@@ -56,7 +56,7 @@ export async function guardarServicio(d: DatosServicio): Promise<{ error?: strin
         [id, nombre, descripcion, d.duracionMin, d.precio, d.activo]
       );
     }
-    // Qué peluqueros lo hacen: se reemplaza la lista completa
+    // Qué profesionales lo hacen: se reemplaza la lista completa
     await client.query(`DELETE FROM profesional_servicios WHERE servicio_id = $1`, [id]);
     if (d.profesionales.length > 0) {
       await client.query(

@@ -2,9 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { guardarPeluquero } from "../acciones";
+import { guardarProfesional } from "../acciones";
 
-export type PeluqueroInicial = {
+export type ProfesionalInicial = {
   id: number | null;
   nombre: string;
   color: string;
@@ -17,7 +17,7 @@ export type PeluqueroInicial = {
   turnosFuturos: number;
 };
 
-// Colores para distinguir a cada peluquero en la agenda (legibles sobre fondo oscuro)
+// Colores para distinguir a cada profesional en la agenda (legibles sobre fondo oscuro)
 const COLORES = ["#ec4899", "#0ea5e9", "#22c55e", "#f97316", "#a855f7", "#eab308", "#ef4444", "#14b8a6"];
 const DIAS = [
   { n: 1, corto: "Lun" },
@@ -74,13 +74,13 @@ function Interruptor({
   );
 }
 
-export function PeluqueroForm({
+export function ProfesionalForm({
   inicial,
   servicios,
   horario,
   diasAtencion,
 }: {
-  inicial: PeluqueroInicial;
+  inicial: ProfesionalInicial;
   servicios: { id: number; nombre: string; activo: boolean }[];
   horario: string;
   diasAtencion: number[];
@@ -109,7 +109,7 @@ export function PeluqueroForm({
       if (!ok) return;
     }
     iniciar(async () => {
-      const r = await guardarPeluquero({
+      const r = await guardarProfesional({
         id: inicial.id,
         nombre,
         color,
@@ -124,7 +124,7 @@ export function PeluqueroForm({
         setError(r.error);
         return;
       }
-      router.push("/admin/peluqueros");
+      router.push("/admin/equipo");
       router.refresh();
     });
   }

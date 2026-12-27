@@ -4,7 +4,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { query } from "@/lib/db";
 
-type FilaPeluquero = {
+type FilaProfesional = {
   id: number;
   nombre: string;
   color: string;
@@ -17,11 +17,11 @@ type FilaPeluquero = {
 const LETRA = ["D", "L", "M", "X", "J", "V", "S"];
 const ORDEN = [1, 2, 3, 4, 5, 6, 0];
 
-export default async function PeluquerosPage() {
+export default async function EquipoPage() {
   const session = await getServerSession(authOptions);
   if (session?.user.rol === "profesional") redirect("/admin");
 
-  const peluqueros = await query<FilaPeluquero>(
+  const equipo = await query<FilaProfesional>(
     `SELECT p.id, p.nombre, p.color, p.activo,
             COALESCE(array_agg(DISTINCT h.dia_semana) FILTER (WHERE h.dia_semana IS NOT NULL), '{}') AS dias,
             u.email, COALESCE(u.activo, false) AS acceso
@@ -42,14 +42,14 @@ export default async function PeluquerosPage() {
         >
           ‹
         </Link>
-        <h1 className="font-titulo text-[1.75rem] font-bold tracking-tight">Peluqueros</h1>
+        <h1 className="font-titulo text-[1.75rem] font-bold tracking-tight">Equipo</h1>
       </div>
 
       <ul className="mt-5 divide-y divide-borde border-y border-borde bg-superficie">
-        {peluqueros.map((p) => (
+        {equipo.map((p) => (
           <li key={p.id}>
             <Link
-              href={`/admin/peluqueros/${p.id}`}
+              href={`/admin/equipo/${p.id}`}
               className={`flex items-center gap-4 px-5 py-4 active:bg-acento-suave ${p.activo ? "" : "opacity-55"}`}
             >
               <span
@@ -88,10 +88,10 @@ export default async function PeluquerosPage() {
         style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
       >
         <Link
-          href="/admin/peluqueros/nuevo"
+          href="/admin/equipo/nuevo"
           className="mx-auto flex h-14 max-w-2xl items-center justify-center rounded-2xl bg-acento text-lg font-semibold text-sobre-acento active:scale-[0.98]"
         >
-          + Agregar peluquero
+          + Agregar profesional
         </Link>
       </div>
     </main>

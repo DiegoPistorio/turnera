@@ -2,7 +2,7 @@ import { pool, query } from "@/lib/db";
 import { buscarPagosDeTurno, cuentaVinculada, ErrorMercadoPago, obtenerPago, reembolsarPago } from "@/lib/mercadopago";
 
 // Qué hace la app con los pagos de seña que informa Mercado Pago.
-// Nunca confía en lo que llega en una notificación: siempre consulta el pago con el token de la barbería.
+// Nunca confía en lo que llega en una notificación: siempre consulta el pago con el token del negocio.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -19,7 +19,7 @@ export async function procesarPago(paymentId: string | number): Promise<Resultad
     throw e;
   }
 
-  // Solo cuentan los cobros hechos en la cuenta de la barbería y para un turno de esta app
+  // Solo cuentan los cobros hechos en la cuenta del negocio y para un turno de esta app
   const cuenta = await cuentaVinculada();
   if (!cuenta || String(pago.collector_id) !== cuenta.mpUserId) return "ignorado";
   if (!pago.external_reference || !UUID.test(pago.external_reference)) return "ignorado";
@@ -96,7 +96,7 @@ export async function procesarPago(paymentId: string | number): Promise<Resultad
   return resultado;
 }
 
-// Devuelve la seña completa y deja anotado cómo salió. Si falla (por ejemplo, la barbería no tiene saldo)
+// Devuelve la seña completa y deja anotado cómo salió. Si falla (por ejemplo, el negocio no tiene saldo)
 // queda en "error" para reintentarlo desde el panel; la clave de idempotencia evita devolver dos veces.
 export async function devolverPago(mpPaymentId: string | number): Promise<{ error?: string }> {
   try {
@@ -132,7 +132,7 @@ export async function reconciliarTurno(token: string, paymentId?: string) {
 }
 
 // Cancela un turno pendiente o confirmado y anota quién lo canceló.
-// Si cancela la barbería, se devuelven las señas cobradas; si cancela el cliente, la seña queda para la barbería.
+// Si cancela el negocio, se devuelven las señas cobradas; si cancela el cliente, la seña queda para el negocio.
 // `por` null = turno sin seña cancelado desde el panel, donde da igual quién lo pidió.
 // `soloUsuario` limita a los turnos de ese profesional; `horasAntes` exige que falte al menos ese tiempo (cliente).
 // `propuesta` exige que el turno tenga un cambio de horario sin responder: "vigente" (el cliente lo rechaza)

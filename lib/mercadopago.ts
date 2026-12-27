@@ -1,7 +1,7 @@
 import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { pool, query } from "@/lib/db";
 
-// Integración con Mercado Pago. La barbería vincula su propia cuenta por OAuth y todos los
+// Integración con Mercado Pago. El negocio vincula su propia cuenta por OAuth y todos los
 // cobros y reembolsos se hacen con SU access token: la plata entra directo a su cuenta.
 
 const API = "https://api.mercadopago.com";
@@ -46,9 +46,9 @@ export class ErrorMercadoPago extends Error {
   }
 }
 
-// No hay cuenta vinculada, o la barbería le quitó el permiso a la app desde Mercado Pago: hay que vincular de nuevo
+// No hay cuenta vinculada, o el negocio le quitó el permiso a la app desde Mercado Pago: hay que vincular de nuevo
 export class CuentaNoVinculada extends Error {
-  constructor(mensaje = "La cuenta de Mercado Pago de la barbería no está vinculada.") {
+  constructor(mensaje = "La cuenta de Mercado Pago del negocio no está vinculada.") {
     super(mensaje);
     this.name = "CuentaNoVinculada";
   }
@@ -122,7 +122,7 @@ async function pedirToken(datos: Record<string, string>): Promise<RespuestaToken
   return json;
 }
 
-// Canjea el code que devuelve Mercado Pago por los tokens de la barbería y los guarda cifrados
+// Canjea el code que devuelve Mercado Pago por los tokens del negocio y los guarda cifrados
 export async function vincularCuenta(code: string, codeVerifier: string, usuarioId: number) {
   const modoPrueba = process.env.MP_MODO_PRUEBA === "true";
   const t = await pedirToken({
@@ -220,7 +220,7 @@ async function renovarToken(): Promise<string> {
   }
 }
 
-// ---------- API (siempre con el token de la barbería) ----------
+// ---------- API (siempre con el token del negocio) ----------
 
 async function api<T>(ruta: string, opciones: { method?: string; body?: unknown; idempotencia?: string } = {}): Promise<T> {
   const headers: Record<string, string> = {
@@ -283,7 +283,7 @@ export type PagoMP = {
   external_reference: string | null;
   transaction_amount: number;
   currency_id: string;
-  collector_id: number; // cuenta que cobró: tiene que ser la de la barbería
+  collector_id: number; // cuenta que cobró: tiene que ser la del negocio
 };
 
 export function obtenerPago(id: string | number) {

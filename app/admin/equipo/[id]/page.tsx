@@ -4,9 +4,9 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { query } from "@/lib/db";
 import { NEGOCIO } from "@/lib/config";
-import { PeluqueroForm, type PeluqueroInicial } from "./PeluqueroForm";
+import { ProfesionalForm, type ProfesionalInicial } from "./ProfesionalForm";
 
-export default async function EditarPeluqueroPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function EditarProfesionalPage({ params }: { params: Promise<{ id: string }> }) {
   const session = await getServerSession(authOptions);
   if (session?.user.rol === "profesional") redirect("/admin");
 
@@ -15,7 +15,7 @@ export default async function EditarPeluqueroPage({ params }: { params: Promise<
     `SELECT id, nombre, activo FROM servicios ORDER BY activo DESC, nombre`
   );
 
-  let inicial: PeluqueroInicial;
+  let inicial: ProfesionalInicial;
   if (id === "nuevo") {
     inicial = {
       id: null,
@@ -75,17 +75,17 @@ export default async function EditarPeluqueroPage({ params }: { params: Promise<
     <main>
       <div className="flex items-center gap-1 px-5 pt-4">
         <Link
-          href="/admin/peluqueros"
-          aria-label="Volver a peluqueros"
+          href="/admin/equipo"
+          aria-label="Volver al equipo"
           className="-ml-3 grid size-10 place-items-center rounded-full text-3xl leading-none active:bg-acento-suave"
         >
           ‹
         </Link>
         <h1 className="font-titulo text-[1.75rem] font-bold tracking-tight">
-          {inicial.id === null ? "Nuevo peluquero" : inicial.nombre}
+          {inicial.id === null ? "Nuevo profesional" : inicial.nombre}
         </h1>
       </div>
-      <PeluqueroForm
+      <ProfesionalForm
         inicial={inicial}
         servicios={servicios}
         horario={`${NEGOCIO.horario.apertura} a ${NEGOCIO.horario.cierre}`}

@@ -1,6 +1,6 @@
 @import "tailwindcss";
 
-/* Paleta de The King Black Barber, tomada del logo */
+/* Paleta del negocio (hoy, The King Black Barber: tomada del logo) */
 @theme inline {
   --color-fondo: #000000;
   --color-superficie: #121212;

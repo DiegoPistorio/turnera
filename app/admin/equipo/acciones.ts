@@ -7,7 +7,7 @@ import { authOptions } from "@/lib/auth";
 import { pool } from "@/lib/db";
 import { NEGOCIO } from "@/lib/config";
 
-export type DatosPeluquero = {
+export type DatosProfesional = {
   id: number | null; // null = nuevo
   nombre: string;
   color: string;
@@ -22,11 +22,11 @@ export type DatosPeluquero = {
 async function soloAdmin() {
   const session = await getServerSession(authOptions);
   if (!session) return "Tu sesión venció. Volvé a ingresar.";
-  if (session.user.rol === "profesional") return "Solo el administrador puede gestionar peluqueros.";
+  if (session.user.rol === "profesional") return "Solo el administrador puede gestionar el equipo.";
   return null;
 }
 
-export async function guardarPeluquero(d: DatosPeluquero): Promise<{ error?: string }> {
+export async function guardarProfesional(d: DatosProfesional): Promise<{ error?: string }> {
   const sinPermiso = await soloAdmin();
   if (sinPermiso) return { error: sinPermiso };
 
@@ -43,7 +43,7 @@ export async function guardarPeluquero(d: DatosPeluquero): Promise<{ error?: str
   try {
     await client.query("BEGIN");
 
-    // 1. Datos del peluquero
+    // 1. Datos del profesional
     let id = d.id;
     let usuarioId: number | null = null;
     if (id === null) {
@@ -57,7 +57,7 @@ export async function guardarPeluquero(d: DatosPeluquero): Promise<{ error?: str
         `UPDATE profesionales SET nombre = $2, color = $3, activo = $4 WHERE id = $1 RETURNING usuario_id`,
         [id, nombre, d.color, d.activo]
       );
-      if (!rows[0]) throw new Error("Peluquero inexistente");
+      if (!rows[0]) throw new Error("Profesional inexistente");
       usuarioId = rows[0].usuario_id;
     }
 
@@ -118,6 +118,6 @@ export async function guardarPeluquero(d: DatosPeluquero): Promise<{ error?: str
     client.release();
   }
 
-  revalidatePath("/admin/peluqueros");
+  revalidatePath("/admin/equipo");
   return {};
 }

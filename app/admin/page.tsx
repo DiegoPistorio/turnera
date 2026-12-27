@@ -323,7 +323,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                     )}
                     {t.estado === "cancelado" && (t.cancelado_por || t.devolucion) && (
                       <p className="text-sm text-suave">
-                        {t.cancelado_por === "cliente" ? "Lo canceló el cliente" : "Lo canceló la barbería"}
+                        {t.cancelado_por === "cliente" ? "Lo canceló el cliente" : "Lo canceló el negocio"}
                         {t.devolucion === "hecho" && `. Seña de ${pesos.format(Number(t.sena))} devuelta.`}
                         {t.devolucion === "pendiente" && ". Devolviendo la seña…"}
                         {t.devolucion === "error" && ". La devolución de la seña falló (ver arriba)."}

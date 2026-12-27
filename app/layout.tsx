@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   description: `Reservá tu turno en ${NEGOCIO.nombre}`,
   appleWebApp: {
     capable: true,
-    title: "King Black",
+    title: NEGOCIO.nombreApp.cliente,
     statusBarStyle: "black",
   },
 };

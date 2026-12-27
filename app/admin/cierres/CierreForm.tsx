@@ -35,7 +35,7 @@ function fechaTexto(iso: string) {
   });
 }
 
-// Lo cancela la barbería: si tenía seña, se le devuelve al cliente
+// Lo cancela el negocio: si tenía seña, se le devuelve al cliente
 function CancelarAfectado({ t }: { t: TurnoAfectado }) {
   const [estado, setEstado] = useState<"listo" | "devolucion-fallida" | null>(null);
   const [pendiente, iniciar] = useTransition();
