@@ -9,9 +9,10 @@ import { aceptarPropuesta, elegirOtroHorario, rechazarPropuesta } from "@/lib/re
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 // El cliente cancela su turno desde "Mi turno". El token es la llave: quien tiene el link, tiene el turno.
-// La seña no se devuelve, y solo se puede hasta unas horas antes.
+// La seña no se devuelve, y solo se puede hasta unas horas antes (y si el negocio lo permite en su config).
 export async function cancelarPorCliente(token: string): Promise<{ error?: string }> {
   if (!UUID.test(token)) return { error: "El turno no existe." };
+  if (!negocio().cancelacion.desdeLaApp) return { error: `Para cancelar, escribile a ${negocio().nombre}.` };
   const [t] = await query<{ id: number; estado: string; reprogramacion: string | null }>(
     `SELECT id, estado, reprogramacion FROM turnos WHERE token = $1`,
     [token]

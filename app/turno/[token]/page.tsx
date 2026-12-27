@@ -217,7 +217,10 @@ export default async function TurnoPage({
             Compartir por WhatsApp
           </a>
           <OtroTurno />
-          {t.puede_cancelar ? (
+          {!negocio().cancelacion.desdeLaApp ? (
+            // Este negocio no cancela desde la app: el cliente le escribe
+            <p className="text-center text-sm text-suave">{negocio().politica}</p>
+          ) : t.puede_cancelar ? (
             <BotonCancelar token={token} sena={t.sena_pagada ? pesos.format(Number(t.sena)) : null} />
           ) : (
             <p className="text-center text-sm text-suave">
