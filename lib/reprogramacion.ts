@@ -1,7 +1,7 @@
 import { query } from "@/lib/db";
 import { negocio } from "@/lib/negocio";
 import { ZONA_HORARIA } from "@/lib/zona-horaria";
-import { obtenerDisponibilidad } from "@/lib/disponibilidad";
+import { localDelHorario, obtenerDisponibilidad } from "@/lib/disponibilidad";
 import { cancelarTurno } from "@/lib/pagos";
 
 // Reprogramar un turno cuando el profesional no puede atender.
@@ -31,10 +31,10 @@ export async function vencerPropuestas() {
 }
 
 // El horario elegido tiene que ser uno de los libres de ese profesional (sin contar el propio turno).
-// El panel ofrece horarios cada 15 minutos; el cliente, con el intervalo de la reserva.
-async function horarioLibre(profesionalId: number, servicioId: number, token: string, inicio: Date, intervaloMinutos = 15) {
+// El panel ofrece horarios cada 15 minutos; el cliente, con el intervalo de la reserva y el tiempo entre turnos.
+async function horarioLibre(profesionalId: number, servicioId: number, token: string, inicio: Date, paraCliente = false) {
   const fecha = inicio.toLocaleDateString("en-CA", { timeZone: TZ });
-  const libres = await obtenerDisponibilidad(profesionalId, servicioId, fecha, token, intervaloMinutos);
+  const libres = await obtenerDisponibilidad(profesionalId, servicioId, fecha, { excluirTurno: token, paraCliente });
   return libres.some((s) => s.inicio === inicio.toISOString());
 }
 
@@ -117,6 +117,7 @@ export async function proponerReprogramacion(
           SET inicio = $2::timestamptz,
               fin = $2::timestamptz + (t.fin - t.inicio),
               profesional_id = $3,
+              local_id = ${localDelHorario("$3", "$2")},
               inicio_anterior = CASE WHEN t.reprogramacion = 'propuesta' THEN t.inicio_anterior ELSE t.inicio END,
               profesional_anterior_id = CASE WHEN t.reprogramacion = 'propuesta' THEN t.profesional_anterior_id
                                              ELSE t.profesional_id END,
@@ -217,7 +218,7 @@ export async function elegirOtroHorario(token: string, profesionalId: number, in
   );
   if (!t) return { error: "Este cambio de horario ya no está esperando respuesta." };
   if (!(await profesionalValido(profesionalId, t.servicio_id))) return { error: "Elegí otro profesional." };
-  if (!(await horarioLibre(profesionalId, t.servicio_id, token, inicio, negocio().reserva.intervaloMinutos))) {
+  if (!(await horarioLibre(profesionalId, t.servicio_id, token, inicio, true))) {
     return { error: "Ese horario ya no está libre. Elegí otro." };
   }
 
@@ -226,7 +227,7 @@ export async function elegirOtroHorario(token: string, profesionalId: number, in
     const filas = await query(
       `UPDATE turnos t
           SET inicio = $2::timestamptz, fin = $2::timestamptz + (t.fin - t.inicio), profesional_id = $3,
-              reprogramacion = 'aceptada', propuesta_vence_en = NULL
+              local_id = ${localDelHorario("$3", "$2")}, reprogramacion = 'aceptada', propuesta_vence_en = NULL
         WHERE t.id = $1 AND t.estado = 'confirmado' AND t.reprogramacion = 'propuesta' AND t.propuesta_vence_en >= now()
         RETURNING t.id`,
       [t.id, inicio, profesionalId]

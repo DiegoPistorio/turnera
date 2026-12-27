@@ -5,7 +5,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { pool, query } from "@/lib/db";
 import { ZONA_HORARIA } from "@/lib/zona-horaria";
-import { vencerPendientes } from "@/lib/disponibilidad";
+import { localDelHorario, vencerPendientes } from "@/lib/disponibilidad";
 import { cancelarTurno, devolverPago } from "@/lib/pagos";
 import { urlPublica } from "@/lib/mercadopago";
 import { mensajePropuesta, proponerReprogramacion } from "@/lib/reprogramacion";
@@ -190,8 +190,9 @@ export async function crearTurno(d: NuevoTurno): Promise<{ error?: string }> {
     await vencerPendientes(client); // un turno web impago y vencido no tiene que frenar la carga
     await client.query(
       `WITH x AS (SELECT ($5::date + $6::time) AT TIME ZONE $9 AS inicio)
-       INSERT INTO turnos (cliente_id, profesional_id, servicio_id, inicio, fin, precio, notas, origen)
-       SELECT $1, $2, $3, x.inicio, x.inicio + make_interval(mins => $4::int), $7, $8, 'admin'
+       INSERT INTO turnos (cliente_id, profesional_id, servicio_id, inicio, fin, precio, notas, origen, local_id)
+       SELECT $1, $2, $3, x.inicio, x.inicio + make_interval(mins => $4::int), $7, $8, 'admin',
+              ${localDelHorario("$2", "x.inicio")}
          FROM x`,
       [cliente.id, d.profesionalId, d.servicioId, servicio.duracion_min, d.fecha, d.hora, servicio.precio, notas, ZONA_HORARIA]
     );

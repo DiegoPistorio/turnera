@@ -2,7 +2,12 @@ import { NextRequest, NextResponse } from "next/server";
 import { pool, query } from "@/lib/db";
 import { negocio } from "@/lib/negocio";
 import { ZONA_HORARIA } from "@/lib/zona-horaria";
-import { obtenerDisponibilidad, obtenerDisponibilidadCualquiera, vencerPendientes } from "@/lib/disponibilidad";
+import {
+  localDelHorario,
+  obtenerDisponibilidad,
+  obtenerDisponibilidadCualquiera,
+  vencerPendientes,
+} from "@/lib/disponibilidad";
 import { crearPreferencia, cuentaVinculada } from "@/lib/mercadopago";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +15,8 @@ export const dynamic = "force-dynamic";
 const error = (mensaje: string, status: number) => NextResponse.json({ error: mensaje }, { status });
 
 // POST /api/turnos → crea un turno desde la reserva pública
-// body: { servicioId, profesionalId (0 = el primero disponible), inicio (ISO), nombre, telefono, comentario? }
+// body: { servicioId, profesionalId (0 = el primero disponible), inicio (ISO), nombre, telefono, comentario?,
+//         localId? (el elegido en "¿En qué local?": el horario tiene que ser de ese local) }
 // Con seña, el turno queda "pendiente" y guarda el horario hasta que se pague o venza el plazo.
 // Responde { token, url }: el cliente sigue a Mercado Pago y vuelve a /turno/<token>.
 // Sin seña (config del negocio), el turno queda confirmado y url es directamente /turno/<token>.
@@ -25,12 +31,18 @@ export async function POST(req: NextRequest) {
   const servicioId = Number(body.servicioId);
   const profesionalId = Number(body.profesionalId ?? 0);
   const inicioRaw = String(body.inicio ?? "");
+  const localId = body.localId == null ? null : Number(body.localId);
   const nombre = String(body.nombre ?? "").trim();
   const telefono = String(body.telefono ?? "").replace(/\D/g, "");
   // Solo si el negocio lo pide en la reserva (config reserva.comentario)
   const comentario = negocio().reserva.comentario ? String(body.comentario ?? "").trim() || null : null;
 
-  if (!servicioId || !Number.isInteger(profesionalId) || Number.isNaN(Date.parse(inicioRaw))) {
+  if (
+    !servicioId ||
+    !Number.isInteger(profesionalId) ||
+    Number.isNaN(Date.parse(inicioRaw)) ||
+    (localId !== null && !(Number.isInteger(localId) && localId > 0))
+  ) {
     return error("Faltan datos del turno", 400);
   }
   if (nombre.length < 2) return error("Ingresá tu nombre.", 400);
@@ -52,11 +64,12 @@ export async function POST(req: NextRequest) {
     // 1. Confirmar que el horario sigue libre y ver qué profesionales pueden tomarlo
     await vencerPendientes();
     let candidatos: number[] = [];
+    const opciones = { paraCliente: true, local: localId };
     if (profesionalId > 0) {
-      const slots = await obtenerDisponibilidad(profesionalId, servicioId, fecha, null, negocio().reserva.intervaloMinutos);
+      const slots = await obtenerDisponibilidad(profesionalId, servicioId, fecha, opciones);
       if (slots.some((s) => s.inicio === inicio)) candidatos = [profesionalId];
     } else {
-      const slots = await obtenerDisponibilidadCualquiera(servicioId, fecha, null, negocio().reserva.intervaloMinutos);
+      const slots = await obtenerDisponibilidadCualquiera(servicioId, fecha, opciones);
       candidatos = slots.find((s) => s.inicio === inicio)?.profesionales ?? [];
     }
     if (candidatos.length === 0) {
@@ -86,10 +99,10 @@ export async function POST(req: NextRequest) {
         try {
           const { rows: [t] } = await client.query(
             `INSERT INTO turnos (cliente_id, profesional_id, servicio_id, inicio, fin, precio, origen,
-                                 estado, sena, vence_en, comentario)
+                                 estado, sena, vence_en, comentario, local_id)
              VALUES ($1, $2, $3, $4::timestamptz, $4::timestamptz + make_interval(mins => $5::int), $6, 'web',
                      CASE WHEN $9 THEN 'pendiente' ELSE 'confirmado' END::estado_turno, $7,
-                     CASE WHEN $9 THEN now() + make_interval(mins => $8::int) END, $10)
+                     CASE WHEN $9 THEN now() + make_interval(mins => $8::int) END, $10, ${localDelHorario("$2", "$4")})
              RETURNING id, token, vence_en`,
             [cliente.id, pid, servicioId, inicio, servicio.duracion_min, servicio.precio,
              sena.activa ? sena.monto : 0, sena.minutosParaPagar, sena.activa, comentario]
