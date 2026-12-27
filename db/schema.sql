@@ -43,6 +43,14 @@ CREATE TABLE profesional_servicios (
   PRIMARY KEY (profesional_id, servicio_id)
 );
 
+-- Locales donde atiende el negocio (ver db/migraciones/004-locales.sql). Sin locales, todo se ve como siempre.
+CREATE TABLE locales (
+  id        SERIAL PRIMARY KEY,
+  nombre    TEXT NOT NULL,              -- el barrio o el nombre del local (ej. "Villa Ballester")
+  direccion TEXT NOT NULL DEFAULT '',   -- puede ir vacía
+  activo    BOOLEAN NOT NULL DEFAULT true
+);
+
 -- Horario semanal de atención (puede haber 2 franjas por día: mañana y tarde)
 CREATE TABLE horarios (
   id             SERIAL PRIMARY KEY,
@@ -50,6 +58,7 @@ CREATE TABLE horarios (
   dia_semana     SMALLINT NOT NULL CHECK (dia_semana BETWEEN 0 AND 6), -- 0 = domingo
   hora_inicio    TIME NOT NULL,
   hora_fin       TIME NOT NULL,
+  local_id       INT REFERENCES locales(id), -- dónde atiende esa franja; NULL = el negocio no usa locales
   CHECK (hora_fin > hora_inicio)
 );
 
@@ -94,6 +103,7 @@ CREATE TABLE turnos (
   profesional_anterior_id INT REFERENCES profesionales(id) ON DELETE SET NULL,
   propuesta_vence_en      TIMESTAMPTZ,
   reprogramado_en         TIMESTAMPTZ,
+  local_id       INT REFERENCES locales(id), -- sale del horario de ese día (migración 004)
   creado_en      TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (fin > inicio),
   -- La clave: un profesional no puede tener dos turnos activos superpuestos.
@@ -109,6 +119,13 @@ CREATE INDEX idx_turnos_cliente     ON turnos (cliente_id);
 CREATE INDEX idx_bloqueos_rango     ON bloqueos (profesional_id, inicio, fin);
 CREATE INDEX idx_turnos_pendientes_vence ON turnos (vence_en) WHERE estado = 'pendiente';
 CREATE INDEX idx_turnos_propuestas ON turnos (propuesta_vence_en) WHERE reprogramacion = 'propuesta';
+
+-- Ajustes del negocio que se cambian desde el panel. Una sola fila.
+CREATE TABLE ajustes (
+  id         SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  margen_min INT NOT NULL DEFAULT 0 CHECK (margen_min IN (0, 10, 15, 30)) -- tiempo entre turnos
+);
+INSERT INTO ajustes (id) VALUES (1);
 
 -- La cuenta de Mercado Pago de la barbería, vinculada por OAuth. Una sola fila.
 -- Los tokens se guardan cifrados (AES-256-GCM): nunca en claro.
