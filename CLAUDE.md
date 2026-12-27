@@ -75,6 +75,10 @@ navegador (reservar como cliente y verlo en el panel).
 
 - Código, comentarios, commits y textos en castellano.
 - Cambios chicos y probados, un commit por cosa. **No hagas `git push` sin que Diego lo pida.**
+- Cada instalación en producción se despliega desde su propia rama (King Black: `prod-kingblack`). En `main` se
+  programa; las ramas `prod-*` no se tocan salvo que Diego lo pida.
+- Ningún cambio puede alterar lo que ve o hace una instalación existente sin que Diego lo pida. Si un cambio para
+  un cliente afecta a otro, frená y preguntá antes de seguir.
 - Si un cambio necesita migración, avisalo al final con el archivo y el paso de Coolify.
 - Ante una decisión de producto (qué ve el cliente, qué se cobra, qué se guarda), preguntá antes de programar.
 - El plan vigente está en `docs/plan-maby-spa.md`.
