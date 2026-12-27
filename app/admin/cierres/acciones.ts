@@ -52,10 +52,13 @@ export async function crearCierre(
 
   let inicioSql: string;
   let finSql: string;
-  const params: unknown[] = [d.profesionalId, d.motivo?.trim() || null, NEGOCIO.zonaHoraria, d.desde, d.hasta];
+  // Cada parámetro tiene que aparecer en la consulta: uno que se manda y no se usa hace fallar todo
+  // ("could not determine data type of parameter"). Por eso "hasta" solo va con el día completo.
+  const params: unknown[] = [d.profesionalId, d.motivo?.trim() || null, NEGOCIO.zonaHoraria, d.desde];
 
   if (d.diaCompleto) {
     // Desde las 00:00 del primer día hasta las 00:00 del día siguiente al último
+    params.push(d.hasta);
     inicioSql = `($4::date)::timestamp AT TIME ZONE $3`;
     finSql = `($5::date + 1)::timestamp AT TIME ZONE $3`;
   } else {
@@ -65,8 +68,8 @@ export async function crearCierre(
     }
     if (d.horaHasta <= d.horaDesde) return { error: "La hora final tiene que ser posterior a la inicial." };
     params.push(d.horaDesde, d.horaHasta);
-    inicioSql = `($4::date + $6::time) AT TIME ZONE $3`;
-    finSql = `($4::date + $7::time) AT TIME ZONE $3`;
+    inicioSql = `($4::date + $5::time) AT TIME ZONE $3`;
+    finSql = `($4::date + $6::time) AT TIME ZONE $3`;
   }
 
   const [cierre] = await query<{ inicio: Date; fin: Date }>(
