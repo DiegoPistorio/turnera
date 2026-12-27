@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
+    "dev:mabyspa": "NEGOCIO=mabyspa DATABASE_URL=postgres://turnera:turnera_dev@localhost:5433/turnera_mabyspa next dev --turbopack",
+    "db:mabyspa": "bash scripts/base-mabyspa.sh",
     "build": "next build --turbopack",
     "start": "next start",
     "lint": "eslint"
