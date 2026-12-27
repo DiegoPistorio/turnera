@@ -13,6 +13,8 @@ export default async function MasPage() {
       ? [
           { href: "/admin/servicios", titulo: "Servicios y precios", detalle: "Agregar, editar o pausar servicios" },
           { href: "/admin/equipo", titulo: "Equipo", detalle: "Equipo, días de trabajo y accesos" },
+          { href: "/admin/locales", titulo: "Locales", detalle: "Dónde atienden: nombre y dirección" },
+          { href: "/admin/tiempo-entre-turnos", titulo: "Tiempo entre turnos", detalle: "Pausa entre un turno y otro" },
           { href: "/admin/mercadopago", titulo: "Mercado Pago", detalle: "Cuenta donde se cobran las señas" },
         ]
       : []),
