@@ -34,6 +34,11 @@ Con la ficha lista, creá la configuración de la instalación (ver etapa A de `
 (cliente y panel, 192 y 512 px, más el de Apple de 180 px). Solo datos de marca: nombre, colores, tipografía,
 textos. Nada personal.
 
+- Copiá `negocios/mabyspa/config.json` como base. Los campos y sus valores posibles están en `lib/negocio.ts`.
+- Poné el logo (cuadrado, ideal 512 px o más) en `public/negocios/<clave>/logo.png` y armá los íconos con
+  `node scripts/iconos-negocio.mjs <clave>`.
+- Probalo con `NEGOCIO=<clave> npm run dev`: si falta algo, la app no arranca y dice qué corregir.
+
 ## 3. Instalación en Coolify (la hace Diego; vos le das los pasos)
 
 Dale a Diego la lista, con los valores ya completos:

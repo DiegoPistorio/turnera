@@ -90,14 +90,17 @@ clientes/         Formato de la ficha para dar de alta un negocio (las fichas va
 docs/             Planes de trabajo
 .claude/skills/   Skills para Claude Code: demo personalizada y alta de cliente
 scripts/          Crear usuario admin, validar fichas
-public/           Logo, íconos y manifiestos de las apps instalables
+negocios/         Configuración de cada negocio (nombre, colores, tipografías, seña, cancelación)
+public/negocios/  Logo e íconos de cada negocio
 ```
 
 ## Adaptar a otro negocio
 
-Hoy los datos del negocio están en el código: nombre, horario, seña y plazos en `lib/config.ts`; colores en
-`app/globals.css`; logo, íconos y manifiestos en `public/`. Está planificado pasarlos a la base de datos para
-que una misma versión sirva para cualquier negocio.
+Una misma versión sirve para cualquier negocio. Cada uno tiene su configuración en
+`negocios/<clave>/config.json` (nombre, colores, tipografías, seña, cancelación, política) y su logo e íconos en
+`public/negocios/<clave>/`. La instalación elige cuál usar con la variable de entorno `NEGOCIO`
+(por ejemplo `NEGOCIO=mabyspa`); sin ella usa `kingblack`. Si la clave no existe o al config le falta algo, la
+app no arranca y el error dice qué corregir. Los íconos se arman con `node scripts/iconos-negocio.mjs <clave>`.
 
 ---
 

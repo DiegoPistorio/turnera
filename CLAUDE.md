@@ -21,11 +21,12 @@ senior y prefiere explicaciones concretas, con los comandos exactos.
 
 ```bash
 docker compose up -d db                 # Postgres local en el puerto 5433, con schema.sql y seed.sql
-npm run dev                             # http://localhost:3000
+npm run dev                             # http://localhost:3000 (NEGOCIO=mabyspa npm run dev para otro negocio)
 npx tsc --noEmit                        # tipos
 npm run lint                            # eslint
 node --env-file=.env.local scripts/crear-admin.mjs "Nombre" email clave
 node scripts/validar-ficha.mjs ../turnera-clientes/<cliente>/ficha.json
+node scripts/iconos-negocio.mjs <clave>  # íconos de las dos apps desde el logo y los colores del config
 ```
 
 Antes de dar algo por terminado: `npx tsc --noEmit` y `npm run lint` sin errores, y el flujo probado en el
@@ -35,8 +36,10 @@ navegador (reservar como cliente y verlo en el panel).
 
 - `app/reservar` reserva online · `app/turno/[token]` página del turno del cliente (seña, cancelación, cambio de
   horario) · `app/admin` panel · `app/api` disponibilidad, reservas y Mercado Pago.
-- `lib/config.ts` datos del negocio (hoy fijos de King Black: pasarlos a configuración por cliente es la etapa A
-  de `docs/plan-maby-spa.md`) · `lib/disponibilidad.ts` cálculo de horarios libres en SQL ·
+- `negocios/<clave>/config.json` datos y marca de cada negocio, e imágenes en `public/negocios/<clave>/`. La
+  instalación elige el suyo con la variable `NEGOCIO` (sin ella, `kingblack`), leída al arrancar.
+  `lib/negocio.ts` lo lee y valida (solo servidor: a los componentes de cliente se les pasan los campos que usan)
+  · `lib/zona-horaria.ts` la zona horaria fija · `lib/disponibilidad.ts` cálculo de horarios libres en SQL ·
   `lib/pagos.ts` cancelaciones y devoluciones · `lib/reprogramacion.ts` cambios de horario.
 - `db/schema.sql` base completa para instalaciones nuevas · `db/migraciones/NNN-nombre.sql` cambios para bases que
   ya existen.
