@@ -1,7 +1,7 @@
 import { Marca } from "@/components/Marca";
 import { query } from "@/lib/db";
 import { negocio } from "@/lib/negocio";
-import { senaParaReservar } from "@/lib/sena";
+import { senaEfectiva } from "@/lib/sena";
 import { Reserva, type LocalReserva } from "./Reserva";
 
 // Los locales activos con días de atención, y qué días atiende ahí cada profesional activo
@@ -27,7 +27,7 @@ async function localesConDias(): Promise<LocalReserva[]> {
 
 export default async function ReservarPage() {
   const { diasVisibles, estilo, reserva, politica, whatsapp, instagram } = negocio();
-  const sena = await senaParaReservar();
+  const sena = await senaEfectiva();
 
   // Con un solo profesional activo (y si el negocio lo pide), la reserva no pregunta "¿Con quién?"
   let profesionalUnico: { id: number; nombre: string; color: string } | null = null;

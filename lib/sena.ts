@@ -17,10 +17,22 @@ export async function obtenerSena(): Promise<Sena> {
   return { ...sena, activa: fila?.sena_activa ?? false, monto: fila?.sena_monto ?? 0 };
 }
 
-// La seña tal cual se cobra al reservar: si está activada pero no hay cuenta de Mercado Pago vinculada
-// (todavía no se vinculó, o se desvinculó), el turno se confirma sin pedir nada en vez de bloquear la reserva.
-export async function senaParaReservar(): Promise<Sena> {
+// La seña tal cual se muestra y se cobra al reservar.
+// Si el negocio la deja editar desde el panel (sena.editable, hoy solo Maby) y está activada pero no hay cuenta
+// de Mercado Pago vinculada, se confirma el turno sin pedir nada, en vez de bloquear la reserva: con la seña
+// editable, el negocio puede desactivarla él mismo, así que no hace falta frenar reservas por esto.
+// Si no la deja editar (hoy King Black: la seña queda fija en el config, como siempre), esta función no cambia
+// nada: "activa" sigue siendo la del config, y es `bloqueaReserva` quien decide si hay que frenar la reserva.
+export async function senaEfectiva(): Promise<Sena> {
   const sena = await obtenerSena();
-  if (sena.activa && !(await cuentaVinculada())) return { ...sena, activa: false };
-  return sena;
+  if (!sena.editable || !sena.activa) return sena;
+  return (await cuentaVinculada()) ? sena : { ...sena, activa: false };
+}
+
+// Para los negocios con la seña fija en el config (sena.editable=false): si está activada pero no hay cuenta de
+// Mercado Pago vinculada, no hay forma de desactivarla desde el panel, así que no se toman reservas web (como
+// siempre). Con sena.editable=true nunca bloquea: ver el comentario de senaEfectiva.
+export async function bloqueaReserva(sena: Sena): Promise<boolean> {
+  if (sena.editable || !sena.activa) return false;
+  return !(await cuentaVinculada());
 }
