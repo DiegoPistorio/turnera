@@ -8,7 +8,8 @@ import {
   obtenerDisponibilidadCualquiera,
   vencerPendientes,
 } from "@/lib/disponibilidad";
-import { crearPreferencia, cuentaVinculada } from "@/lib/mercadopago";
+import { crearPreferencia } from "@/lib/mercadopago";
+import { senaParaReservar } from "@/lib/sena";
 
 export const dynamic = "force-dynamic";
 
@@ -53,14 +54,10 @@ export async function POST(req: NextRequest) {
 
   const inicio = new Date(inicioRaw).toISOString();
   const fecha = new Date(inicio).toLocaleDateString("en-CA", { timeZone: ZONA_HORARIA });
-  const { sena } = negocio();
+  // Si la seña está activada pero no hay cuenta de Mercado Pago vinculada, se reserva igual sin pedirla
+  const sena = await senaParaReservar();
 
   try {
-    // Sin cuenta de Mercado Pago no se puede cobrar la seña: no se toman reservas web
-    if (sena.activa && !(await cuentaVinculada())) {
-      return error("Las reservas online no están disponibles en este momento. Escribinos por WhatsApp.", 503);
-    }
-
     // 1. Confirmar que el horario sigue libre y ver qué profesionales pueden tomarlo
     await vencerPendientes();
     let candidatos: number[] = [];

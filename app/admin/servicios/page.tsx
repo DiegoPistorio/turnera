@@ -3,6 +3,10 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { query } from "@/lib/db";
+import { negocio } from "@/lib/negocio";
+import { cuentaVinculada } from "@/lib/mercadopago";
+import { obtenerSena } from "@/lib/sena";
+import { SenaPanel } from "./SenaPanel";
 
 type FilaServicio = {
   id: number;
@@ -28,6 +32,8 @@ export default async function ServiciosPage() {
       GROUP BY s.id
       ORDER BY s.activo DESC, s.nombre`
   );
+  const sena = negocio().sena.editable ? await obtenerSena() : null;
+  const puedeActivarSena = sena ? !!(await cuentaVinculada()) : false;
 
   return (
     <main className="pb-28">
@@ -76,6 +82,8 @@ export default async function ServiciosPage() {
           ))}
         </ul>
       )}
+
+      {sena && <SenaPanel activaInicial={sena.activa} montoInicial={sena.monto} puedeActivar={puedeActivarSena} />}
 
       <div
         className="fixed inset-x-0 bottom-0 border-t border-borde bg-fondo/95 px-5 pt-3 backdrop-blur"

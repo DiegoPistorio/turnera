@@ -9,7 +9,7 @@ export function BotonDesvincular() {
     <button
       disabled={pendiente}
       onClick={() => {
-        if (!window.confirm("¿Desvincular la cuenta? Mientras no haya una cuenta vinculada no se pueden reservar turnos desde la web.")) return;
+        if (!window.confirm("¿Desvincular la cuenta? Mientras no haya una cuenta vinculada, las reservas desde la web van a confirmarse sin pedir seña.")) return;
         iniciar(async () => {
           const r = await desvincular();
           if (r.error) alert(r.error);

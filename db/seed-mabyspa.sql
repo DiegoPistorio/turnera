@@ -28,5 +28,6 @@ CROSS JOIN (VALUES (1, '19:00'::time, 'Local 1'), (2, '19:00', 'Local 2'), (3, '
                    (4, '19:00', 'Local 2'), (5, '19:00', 'Local 1'), (6, '14:00', 'Local 1')) AS d(dia, fin, local)
 JOIN locales l ON l.nombre = d.local;
 
--- 15 minutos entre turnos (la fila de ajustes la crea schema.sql)
-UPDATE ajustes SET margen_min = 15 WHERE id = 1;
+-- 15 minutos entre turnos, y la seña de la demo prendida (la fila de ajustes la crea schema.sql).
+-- En producción la seña arranca apagada (default de la migración 006) hasta que se vincule Mercado Pago.
+UPDATE ajustes SET margen_min = 15, sena_activa = true, sena_monto = 5000 WHERE id = 1;

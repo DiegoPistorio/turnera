@@ -16,7 +16,7 @@
   },
   "tipografias": "barlow",
   "diasVisibles": 14,
-  "sena": { "activa": true, "monto": 1000, "minutosParaPagar": 15 },
+  "sena": { "editable": false, "activa": true, "monto": 1000, "minutosParaPagar": 15 },
   "cancelacion": { "desdeLaApp": true, "horasAntes": 2 },
   "politica": "Podés cancelar desde la página de tu turno hasta 2 hs antes. La seña no se devuelve si cancelás.",
   "reserva": {

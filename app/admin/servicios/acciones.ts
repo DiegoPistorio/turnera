@@ -3,7 +3,9 @@
 import { revalidatePath } from "next/cache";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { pool } from "@/lib/db";
+import { pool, query } from "@/lib/db";
+import { negocio } from "@/lib/negocio";
+import { cuentaVinculada } from "@/lib/mercadopago";
 
 export type DatosServicio = {
   id: number | null; // null = servicio nuevo
@@ -79,6 +81,27 @@ export async function guardarServicio(d: DatosServicio): Promise<{ error?: strin
   } finally {
     client.release();
   }
+}
+
+// "Pedir seña" y su monto, para los negocios que los dejan editar desde acá (config sena.editable).
+// No se puede activar sin una cuenta de Mercado Pago vinculada; desactivarla siempre se permite.
+export async function guardarSena(d: { activa: boolean; monto: number }): Promise<{ error?: string }> {
+  const sinPermiso = await soloAdmin();
+  if (sinPermiso) return { error: sinPermiso };
+  if (!negocio().sena.editable) return { error: "Este negocio no permite cambiar la seña desde acá." };
+  if (!Number.isFinite(d.monto) || d.monto < 0) return { error: "Ingresá un monto válido." };
+  if (d.activa && !(await cuentaVinculada())) {
+    return { error: "Para cobrar seña, primero vinculá tu Mercado Pago." };
+  }
+
+  await query(
+    `INSERT INTO ajustes (id, sena_activa, sena_monto) VALUES (1, $1, $2)
+     ON CONFLICT (id) DO UPDATE SET sena_activa = EXCLUDED.sena_activa, sena_monto = EXCLUDED.sena_monto`,
+    [d.activa, Math.round(d.monto)]
+  );
+  revalidatePath("/admin/servicios");
+  revalidatePath("/admin/mercadopago");
+  return {};
 }
 
 // Borrar solo se permite si el servicio nunca tuvo turnos; si tuvo, se pausa (así el historial no se pierde)

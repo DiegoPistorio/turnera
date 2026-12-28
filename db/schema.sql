@@ -123,8 +123,11 @@ CREATE INDEX idx_turnos_propuestas ON turnos (propuesta_vence_en) WHERE reprogra
 
 -- Ajustes del negocio que se cambian desde el panel. Una sola fila.
 CREATE TABLE ajustes (
-  id         SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
-  margen_min INT NOT NULL DEFAULT 0 CHECK (margen_min IN (0, 10, 15, 30)) -- tiempo entre turnos
+  id          SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
+  margen_min  INT NOT NULL DEFAULT 0 CHECK (margen_min IN (0, 10, 15, 30)), -- tiempo entre turnos
+  -- "Pedir seña" y su monto, en los negocios con sena.editable=true en el config (migración 006)
+  sena_activa BOOLEAN NOT NULL DEFAULT false,
+  sena_monto  INT NOT NULL DEFAULT 0 CHECK (sena_monto >= 0)
 );
 INSERT INTO ajustes (id) VALUES (1);
 

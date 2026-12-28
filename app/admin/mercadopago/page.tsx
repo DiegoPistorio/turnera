@@ -2,9 +2,9 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
-import { negocio } from "@/lib/negocio";
 import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { cuentaVinculada, problemasDeConfiguracion } from "@/lib/mercadopago";
+import { obtenerSena } from "@/lib/sena";
 import { BotonDesvincular } from "./BotonDesvincular";
 
 export const dynamic = "force-dynamic";
@@ -33,6 +33,7 @@ export default async function MercadoPagoPage({
   const { vinculada, error } = await searchParams;
   const cuenta = await cuentaVinculada();
   const problemas = problemasDeConfiguracion();
+  const sena = await obtenerSena();
 
   return (
     <main className="pb-16">
@@ -47,9 +48,11 @@ export default async function MercadoPagoPage({
         <h1 className="font-titulo text-[1.75rem] font-bold tracking-tight">Mercado Pago</h1>
       </div>
       <p className="px-5 pt-1 text-sm text-suave">
-        {negocio().sena.activa
-          ? `Para reservar desde la web, el cliente paga una seña de ${pesos.format(negocio().sena.monto)}. La plata entra directo a la cuenta de Mercado Pago que vincules acá.`
-          : "Hoy las reservas web no piden seña: el turno queda confirmado al reservar. Para cobrar una seña hay que activarla en la configuración del negocio."}
+        {sena.activa
+          ? `Para reservar desde la web, el cliente paga una seña de ${pesos.format(sena.monto)}. La plata entra directo a la cuenta de Mercado Pago que vincules acá.`
+          : sena.editable
+            ? "Hoy las reservas web no piden seña: el turno queda confirmado al reservar. Para cobrar una seña, activala en Servicios y precios."
+            : "Hoy las reservas web no piden seña: el turno queda confirmado al reservar. Para cobrar una seña hay que activarla en la configuración del negocio."}
       </p>
 
       {vinculada && (

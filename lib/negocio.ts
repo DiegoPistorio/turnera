@@ -44,6 +44,9 @@ export type Negocio = {
   // Seña por Mercado Pago al reservar desde la web (los turnos cargados en el panel no la piden).
   // Sin seña, el turno web queda confirmado al reservar.
   sena: {
+    // Si editable es true, "activa" y "monto" son solo el valor inicial: el panel (Servicios y precios) los
+    // guarda en la base (tabla ajustes) y desde ahí se leen. Si es false, salen siempre de acá (como siempre).
+    editable: boolean;
     activa: boolean;
     monto: number;
     minutosParaPagar: number; // si no se paga en este plazo, el turno vence y libera el horario
@@ -130,6 +133,7 @@ function validar(datos: unknown): string[] {
 
   const sena = grupo("sena");
   if (sena) {
+    siNo(sena, "editable", "sena.editable");
     siNo(sena, "activa", "sena.activa");
     numero(sena, "monto", "sena.monto", sena.activa === true ? 1 : 0);
     numero(sena, "minutosParaPagar", "sena.minutosParaPagar", 5);
