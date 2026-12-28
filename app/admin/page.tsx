@@ -292,6 +292,8 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
             // Con confirmacion.whatsappPanel: confirmación en los confirmados y recordatorio solo en los de mañana
             const conWhatsapp = confirmacion.whatsappPanel && t.estado === "confirmado" && !esperando;
             const donde = t.local ? textoLocal({ nombre: t.local, direccion: t.local_direccion ?? "" }) : null;
+            // La página del turno: ahí el cliente ve el turno y se baja el comprobante
+            const paginaTurno = urlPublica(`/turno/${t.token}`);
             const mensajeConfirmacion = [
               `Hola ${t.cliente.split(" ")[0]}! Tu turno en ${negocioNombre} quedó confirmado:`,
               "",
@@ -303,8 +305,10 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                 : `A pagar el día del turno: ${pesos.format(Number(t.precio))}`,
               "",
               politica,
+              "",
+              `Tu turno y el comprobante: ${paginaTurno}`,
             ].join("\n");
-            const mensajeRecordar = `Hola ${t.cliente.split(" ")[0]}! Te recordamos tu turno de ${t.servicio.toLowerCase()} mañana a las ${t.hora} hs en ${negocioNombre}${donde ? ` (${donde})` : ""}.`;
+            const mensajeRecordar = `Hola ${t.cliente.split(" ")[0]}! Te recordamos tu turno de ${t.servicio.toLowerCase()} mañana a las ${t.hora} hs en ${negocioNombre}${donde ? ` (${donde})` : ""}.\n\nTu turno: ${paginaTurno}`;
             return (
               <li key={t.id}>
                 <details className="group">
