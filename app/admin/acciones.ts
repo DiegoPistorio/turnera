@@ -210,3 +210,25 @@ export async function crearTurno(d: NuevoTurno): Promise<{ error?: string }> {
   revalidatePath("/admin");
   return {};
 }
+
+// "Enviar confirmación" de la agenda: el WhatsApp lo abre el link; acá queda anotado que se mandó, con el horario
+// del turno (si después cambia de horario, la agenda deja de mostrarla como enviada)
+export async function marcarConfirmacion(id: number): Promise<{ error?: string }> {
+  const session = await getServerSession(authOptions);
+  if (!session) return { error: "Tu sesión venció. Volvé a ingresar." };
+  const soloUsuario = session.user.rol === "profesional" ? Number(session.user.id) : null;
+
+  await query(
+    `UPDATE turnos t
+        SET confirmacion_enviada = t.inicio
+       FROM profesionales p
+      WHERE t.id = $1
+        AND t.estado = 'confirmado'
+        AND p.id = t.profesional_id
+        AND ($2::int IS NULL OR p.usuario_id = $2)`,
+    [id, soloUsuario]
+  );
+
+  revalidatePath("/admin");
+  return {};
+}

@@ -8,6 +8,8 @@ import { linkWhatsApp } from "@/lib/telefono";
 import { BotonEstado } from "./BotonEstado";
 import { BotonCancelar } from "./BotonCancelar";
 import { BotonReintentar } from "./BotonReintentar";
+import { BotonConfirmacion } from "./BotonConfirmacion";
+import { textoLocal } from "@/lib/locales";
 import { urlPublica } from "@/lib/mercadopago";
 import { mensajePropuesta, vencerPropuestas } from "@/lib/reprogramacion";
 
@@ -35,6 +37,8 @@ type TurnoAgenda = {
   profesional: string;
   color: string;
   local: string | null; // solo si el negocio tiene más de un local activo
+  local_direccion: string | null;
+  confirmacion_enviada: boolean; // se mandó la confirmación por WhatsApp para el horario actual del turno
 };
 
 const TZ = ZONA_HORARIA;
@@ -75,7 +79,9 @@ const SQL = `
          c.nombre AS cliente, c.telefono,
          s.nombre AS servicio,
          p.nombre AS profesional, p.color,
-         CASE WHEN (SELECT count(*) FROM locales WHERE activo) > 1 THEN l.nombre END AS local
+         CASE WHEN (SELECT count(*) FROM locales WHERE activo) > 1 THEN l.nombre END AS local,
+         CASE WHEN (SELECT count(*) FROM locales WHERE activo) > 1 THEN l.direccion END AS local_direccion,
+         t.confirmacion_enviada IS NOT DISTINCT FROM t.inicio AS confirmacion_enviada
     FROM turnos t
     JOIN clientes c      ON c.id = t.cliente_id
     JOIN servicios s     ON s.id = t.servicio_id
@@ -181,6 +187,10 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
           ? "Ayer"
           : formatear(fecha, { weekday: "long" });
   const cuando = fecha === hoy ? "hoy" : `el ${formatear(fecha, { weekday: "long", day: "numeric" })}`;
+  const { confirmacion, politica, nombre: negocioNombre } = negocio();
+  const esManana = fecha === sumarDias(hoy, 1);
+  // "Lunes 28 de diciembre", para la confirmación por WhatsApp
+  const diaLargo = formatear(fecha, { weekday: "long", day: "numeric", month: "long" }).replace(",", "");
 
   const flecha =
     "grid size-11 place-items-center rounded-full border border-borde bg-superficie text-2xl leading-none active:bg-acento-suave";
@@ -278,7 +288,23 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
           {turnos.map((t) => {
             const cerrado = t.estado !== "confirmado" && t.estado !== "pendiente";
             const esperando = Boolean(t.responde_hasta);
-            const recordatorio = `Hola ${t.cliente.split(" ")[0]}! Te recordamos tu turno de ${t.servicio.toLowerCase()} ${cuando} a las ${t.hora} hs en ${negocio().nombre}.`;
+            const recordatorio = `Hola ${t.cliente.split(" ")[0]}! Te recordamos tu turno de ${t.servicio.toLowerCase()} ${cuando} a las ${t.hora} hs en ${negocioNombre}.`;
+            // Con confirmacion.whatsappPanel: confirmación en los confirmados y recordatorio solo en los de mañana
+            const conWhatsapp = confirmacion.whatsappPanel && t.estado === "confirmado" && !esperando;
+            const donde = t.local ? textoLocal({ nombre: t.local, direccion: t.local_direccion ?? "" }) : null;
+            const mensajeConfirmacion = [
+              `Hola ${t.cliente.split(" ")[0]}! Tu turno en ${negocioNombre} quedó confirmado:`,
+              "",
+              t.servicio,
+              `${diaLargo[0].toUpperCase()}${diaLargo.slice(1)} a las ${t.hora} hs`,
+              ...(donde ? [donde] : []),
+              t.sena_pagada
+                ? `Seña pagada: ${pesos.format(Number(t.sena))}. Resto a pagar: ${pesos.format(Math.max(Number(t.precio) - Number(t.sena), 0))}`
+                : `A pagar el día del turno: ${pesos.format(Number(t.precio))}`,
+              "",
+              politica,
+            ].join("\n");
+            const mensajeRecordar = `Hola ${t.cliente.split(" ")[0]}! Te recordamos tu turno de ${t.servicio.toLowerCase()} mañana a las ${t.hora} hs en ${negocioNombre}${donde ? ` (${donde})` : ""}.`;
             return (
               <li key={t.id}>
                 <details className="group">
@@ -297,6 +323,9 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                       </p>
                       {t.local && <p className="truncate text-sm text-suave">En {t.local}</p>}
                       <Sena t={t} />
+                      {confirmacion.whatsappPanel && t.estado === "confirmado" && t.confirmacion_enviada && (
+                        <p className="text-sm text-suave">✓ Confirmación enviada</p>
+                      )}
                     </div>
                     <span
                       className={`self-start rounded-full px-2.5 py-1 text-xs font-semibold ${
@@ -342,15 +371,37 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                         {!t.devolucion && t.sena_pagada && `. La seña de ${pesos.format(Number(t.sena))} no se devuelve.`}
                       </p>
                     )}
-                    <div className="flex gap-2">
-                      <a
-                        href={linkWhatsApp(t.telefono, recordatorio)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex h-10 items-center rounded-xl bg-acento px-4 text-sm font-semibold text-sobre-acento"
-                      >
-                        Recordar por WhatsApp
-                      </a>
+                    <div className="flex flex-wrap gap-2">
+                      {!confirmacion.whatsappPanel ? (
+                        <a
+                          href={linkWhatsApp(t.telefono, recordatorio)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex h-10 items-center rounded-xl bg-acento px-4 text-sm font-semibold text-sobre-acento"
+                        >
+                          Recordar por WhatsApp
+                        </a>
+                      ) : (
+                        conWhatsapp && (
+                          <>
+                            <BotonConfirmacion
+                              id={t.id}
+                              link={linkWhatsApp(t.telefono, mensajeConfirmacion)}
+                              enviada={t.confirmacion_enviada}
+                            />
+                            {esManana && (
+                              <a
+                                href={linkWhatsApp(t.telefono, mensajeRecordar)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex h-10 items-center rounded-xl border border-borde bg-superficie px-4 text-sm font-semibold active:bg-acento-suave"
+                              >
+                                Recordar
+                              </a>
+                            )}
+                          </>
+                        )
+                      )}
                       <a
                         href={`tel:${t.telefono}`}
                         className="flex h-10 items-center rounded-xl border border-borde bg-superficie px-4 text-sm font-semibold"

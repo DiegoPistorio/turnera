@@ -104,6 +104,7 @@ CREATE TABLE turnos (
   propuesta_vence_en      TIMESTAMPTZ,
   reprogramado_en         TIMESTAMPTZ,
   local_id       INT REFERENCES locales(id), -- sale del horario de ese día (migración 004)
+  confirmacion_enviada TIMESTAMPTZ, -- inicio del turno cuando se mandó la confirmación (migración 005)
   creado_en      TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (fin > inicio),
   -- La clave: un profesional no puede tener dos turnos activos superpuestos.
