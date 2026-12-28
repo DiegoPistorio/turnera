@@ -116,15 +116,58 @@ export default async function TurnoPage({
   const saldo = Math.max(Number(t.precio) - Number(t.sena), 0);
   const cuando = `${fechaLarga(t.inicio)} a las ${hora(t.inicio)} hs`;
   const spa = negocio().estilo === "spa";
+  // Como en la reserva: con un solo profesional activo (y si el negocio lo pide) no se dice quién atiende
+  const profesionalUnico =
+    negocio().reserva.saltarProfesionalUnico &&
+    (await query<{ n: number }>(`SELECT count(*)::int AS n FROM profesionales WHERE activo`))[0].n === 1;
 
-  const detalle = (
-    <dl
-      className={
-        spa
-          ? "mt-6 grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-1.5 rounded-[18px] border border-borde bg-superficie p-4"
-          : "mt-8 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-y border-borde py-4"
-      }
-    >
+  // Estilo "spa": la tarjeta de la demo de Maby, con filas cortas que entran en un renglón
+  const detalle = spa ? (
+    <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-1.5 rounded-[18px] border border-borde bg-superficie p-4">
+      <dt className="text-suave">Servicio</dt>
+      <dd className="text-right font-medium">{t.servicio}</dd>
+      {!profesionalUnico && (
+        <>
+          <dt className="text-suave">Te atiende</dt>
+          <dd className="text-right font-medium">{t.profesional}</dd>
+        </>
+      )}
+      <dt className="text-suave">Cuándo</dt>
+      <dd className="text-right font-medium first-letter:uppercase">
+        {fechaLarga(t.inicio)}, {hora(t.inicio)} hs
+      </dd>
+      {t.local && (
+        <>
+          <dt className="text-suave">Dónde</dt>
+          <dd className="text-right font-medium">
+            {t.local.nombre}
+            {t.local.direccion && <small className="block text-sm font-normal text-suave">{t.local.direccion}</small>}
+          </dd>
+        </>
+      )}
+      {t.sena_pagada ? (
+        <>
+          <dt className="text-suave">Seña pagada</dt>
+          <dd className="text-right font-medium tabular-nums">{pesos.format(Number(t.sena))}</dd>
+          <dt className="text-suave">Resto a pagar</dt>
+          <dd className="text-right font-medium tabular-nums">{pesos.format(saldo)}</dd>
+        </>
+      ) : t.estado === "pendiente" && Number(t.sena) > 0 ? (
+        <>
+          <dt className="text-suave">Precio</dt>
+          <dd className="text-right font-medium tabular-nums">{pesos.format(Number(t.precio))}</dd>
+          <dt className="text-suave">Seña para reservar</dt>
+          <dd className="text-right font-medium tabular-nums">{pesos.format(Number(t.sena))}</dd>
+        </>
+      ) : (
+        <>
+          <dt className="text-suave">{t.estado === "confirmado" ? "A pagar el día del turno" : "Precio"}</dt>
+          <dd className="text-right font-medium tabular-nums">{pesos.format(Number(t.precio))}</dd>
+        </>
+      )}
+    </dl>
+  ) : (
+    <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-y border-borde py-4">
       <dt className="text-suave">Servicio</dt>
       <dd className="text-right font-semibold">{t.servicio}</dd>
       <dt className="text-suave">Te atiende</dt>
@@ -228,7 +271,7 @@ export default async function TurnoPage({
     const { nombre, bajada, whatsapp, politica, clave } = negocio();
     const filas: FilaComprobante[] = [
       { etiqueta: "Servicio", valor: t.servicio },
-      { etiqueta: "Te atiende", valor: t.profesional },
+      ...(profesionalUnico ? [] : [{ etiqueta: "Te atiende", valor: t.profesional }]),
       { etiqueta: "Cuándo", valor: fechaCorta(t.inicio) },
       ...(t.local ? [{ etiqueta: "Dónde", valor: t.local.nombre, detalle: t.local.direccion || undefined }] : []),
       { etiqueta: "Nombre", valor: t.cliente },
@@ -354,7 +397,7 @@ export default async function TurnoPage({
         paddingBottom: "max(1.5rem, env(safe-area-inset-bottom))",
       }}
     >
-      <div className="mb-8 flex h-10 items-center">
+      <div className={spa ? "-mx-5 mb-8 flex items-center border-b border-borde px-5 pb-3" : "mb-8 flex h-10 items-center"}>
         <Marca />
       </div>
       {contenido}
@@ -393,7 +436,9 @@ function OtroTurno({ principal = false }: { principal?: boolean }) {
     <Link
       href="/reservar"
       className={`flex h-14 items-center justify-center rounded-2xl text-lg font-semibold ${
-        principal ? "bg-acento text-sobre-acento" : "border border-borde bg-superficie"
+        principal
+          ? "bg-acento text-sobre-acento"
+          : `border border-borde ${negocio().estilo === "spa" ? "bg-fondo" : "bg-superficie"}`
       }`}
     >
       Sacar otro turno

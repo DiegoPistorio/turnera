@@ -145,14 +145,18 @@ async function dibujar({ nombre, bajada, logo, logoRedondo, filas, pie }: Omit<P
     pie: `400 27px ${F.texto}`,
   };
 
-  // El canvas no espera las tipografías: si no están bajadas, dibuja con la de reserva y no se corrige después
+  // El canvas no espera las tipografías: si no están bajadas, dibuja con la de reserva y no se corrige después.
+  // Se pide solo la del negocio: la de reserva que suma next/font ("… Fallback") apunta a una fuente del sistema
+  // (Arial, Times) que en Android no existe, y con ella en la lista la carga falla entera.
+  const soloLaPrimera = (f: string) => f.replace(/,.*$/, "");
   const [img] = await Promise.all([
     cargarImagen(logo),
-    ...[fuentes.nombre(54), fuentes.bajada, fuentes.titulo, fuentes.etiqueta, fuentes.valor, fuentes.detalle].map(
-      (f) => document.fonts.load(f, "ÁÉÍÓÚÑáéíóúñ0123456789$")
+    Promise.allSettled(
+      [fuentes.nombre(54), fuentes.bajada, fuentes.titulo, fuentes.etiqueta, fuentes.valor, fuentes.detalle, fuentes.pie].map(
+        (f) => document.fonts.load(soloLaPrimera(f), "ÁÉÍÓÚÑáéíóúñ0123456789$")
+      )
     ),
   ]);
-  await document.fonts.ready;
 
   // Alto: lo justo para las filas y el pie, sin bajar de 4:5 (el formato de una foto de Instagram)
   const medir = document.createElement("canvas").getContext("2d")!;
