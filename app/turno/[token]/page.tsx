@@ -1,15 +1,17 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { query } from "@/lib/db";
-import { negocio } from "@/lib/negocio";
+import { imagen, negocio } from "@/lib/negocio";
 import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import { textoLocal } from "@/lib/locales";
 import { nombresDeLocales } from "@/lib/locales-db";
 import { Marca } from "@/components/Marca";
+import { linkWhatsApp } from "@/lib/telefono";
 import { reconciliarTurno } from "@/lib/pagos";
 import { Actualizar } from "./Actualizar";
 import { BotonCancelar } from "./BotonCancelar";
 import { RespuestaCambio } from "./RespuestaCambio";
+import { Comprobante, type FilaComprobante } from "./Comprobante";
 import { cuando as cuandoCorto, vencerPropuestas } from "@/lib/reprogramacion";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +32,7 @@ type Turno = {
   puede_cancelar: boolean;
   servicio: string;
   profesional: string;
+  cliente: string;
   servicio_id: number;
   profesional_id: number;
   reprogramacion: "propuesta" | "aceptada" | null;
@@ -50,13 +53,14 @@ async function buscarTurno(token: string) {
                          WHEN bool_or(g.reembolso_estado IN ('pendiente', 'error')) THEN 'pendiente' END
                FROM pagos g WHERE g.turno_id = t.id) AS devolucion,
             t.inicio - now() >= make_interval(hours => $2::int) AS puede_cancelar,
-            s.nombre AS servicio, p.nombre AS profesional, t.servicio_id, t.profesional_id,
+            s.nombre AS servicio, p.nombre AS profesional, c.nombre AS cliente, t.servicio_id, t.profesional_id,
             t.reprogramacion, t.inicio_anterior, pa.nombre AS profesional_anterior, t.propuesta_vence_en,
             CASE WHEN l.id IS NOT NULL AND (SELECT count(*) FROM locales WHERE activo) > 1
                  THEN json_build_object('nombre', l.nombre, 'direccion', l.direccion) END AS local
        FROM turnos t
        JOIN servicios s     ON s.id = t.servicio_id
        JOIN profesionales p ON p.id = t.profesional_id
+       JOIN clientes c      ON c.id = t.cliente_id
        LEFT JOIN profesionales pa ON pa.id = t.profesional_anterior_id
        LEFT JOIN locales l  ON l.id = t.local_id
       WHERE t.token = $1`,
@@ -69,6 +73,12 @@ const hora = (d: Date) =>
   d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: TZ });
 const fechaLarga = (d: Date) =>
   d.toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
+// "Lunes 28/12, 10:00 hs", para el comprobante
+const fechaCorta = (d: Date) => {
+  const dia = d.toLocaleDateString("es-AR", { weekday: "long", timeZone: TZ });
+  const fecha = d.toLocaleDateString("es-AR", { day: "numeric", month: "numeric", timeZone: TZ });
+  return `${dia[0].toUpperCase()}${dia.slice(1)} ${fecha}, ${hora(d)} hs`;
+};
 
 // /turno/<token>: el "Mi turno" del cliente, sin login. Mercado Pago vuelve acá después del pago.
 export default async function TurnoPage({
@@ -105,9 +115,16 @@ export default async function TurnoPage({
 
   const saldo = Math.max(Number(t.precio) - Number(t.sena), 0);
   const cuando = `${fechaLarga(t.inicio)} a las ${hora(t.inicio)} hs`;
+  const spa = negocio().estilo === "spa";
 
   const detalle = (
-    <dl className="mt-8 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-y border-borde py-4">
+    <dl
+      className={
+        spa
+          ? "mt-6 grid grid-cols-[auto_1fr] gap-x-3.5 gap-y-1.5 rounded-[18px] border border-borde bg-superficie p-4"
+          : "mt-8 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 border-y border-borde py-4"
+      }
+    >
       <dt className="text-suave">Servicio</dt>
       <dd className="text-right font-semibold">{t.servicio}</dd>
       <dt className="text-suave">Te atiende</dt>
@@ -206,6 +223,70 @@ export default async function TurnoPage({
         </div>
       </>
     );
+  } else if (t.estado === "confirmado" && negocio().confirmacion.comprobante) {
+    // Como la demo de Maby: el cliente se guarda el comprobante como imagen y le escribe al negocio por WhatsApp
+    const { nombre, bajada, whatsapp, politica, clave } = negocio();
+    const filas: FilaComprobante[] = [
+      { etiqueta: "Servicio", valor: t.servicio },
+      { etiqueta: "Te atiende", valor: t.profesional },
+      { etiqueta: "Cuándo", valor: fechaCorta(t.inicio) },
+      ...(t.local ? [{ etiqueta: "Dónde", valor: t.local.nombre, detalle: t.local.direccion || undefined }] : []),
+      { etiqueta: "Nombre", valor: t.cliente },
+      { etiqueta: "Precio", valor: pesos.format(Number(t.precio)) },
+      ...(t.sena_pagada
+        ? [
+            { etiqueta: "Seña pagada", valor: pesos.format(Number(t.sena)) },
+            { etiqueta: "Resto a pagar", valor: pesos.format(saldo) },
+          ]
+        : []),
+    ];
+    const boton = "flex min-h-14 w-full items-center justify-center rounded-2xl text-lg font-semibold";
+    const mensaje = `Hola ${t.profesional}! Te escribo por mi turno de ${t.servicio.toLowerCase()} del ${cuando}.`;
+    contenido = (
+      <>
+        <Icono>✓</Icono>
+        <h1 className="mt-6 text-4xl font-titulo font-bold tracking-tight">Turno confirmado</h1>
+        <p className="mt-3 text-lg leading-relaxed text-suave">
+          Te esperamos el <strong className="text-texto">{cuando}</strong>
+          {t.local && ` en ${t.local.nombre}`}.
+        </p>
+        {detalle}
+        {t.reprogramacion === "aceptada" && (
+          <p className="mt-4 text-sm text-suave">Este turno tuvo un cambio de horario: el que vale es el de arriba.</p>
+        )}
+        <p className="mt-4 text-sm text-suave">Descargá el comprobante para tener tu turno a mano.</p>
+        <div className="mt-auto space-y-2 pt-10">
+          <Comprobante
+            nombre={nombre}
+            bajada={bajada}
+            logo={imagen("logo.png")}
+            logoRedondo={spa}
+            filas={filas}
+            pie={[politica, ...(whatsapp ? [`WhatsApp ${whatsapp}`] : [])]}
+            archivo={`turno-${clave}-${t.inicio.toLocaleDateString("en-CA", { timeZone: TZ })}.png`}
+            clase={`${boton} text-sobre-acento transition-transform active:scale-[0.98] disabled:opacity-60 ${
+              spa ? "degrade-acento" : "bg-acento"
+            }`}
+          />
+          {whatsapp && (
+            <a
+              href={linkWhatsApp(whatsapp, mensaje)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${boton} border border-borde ${spa ? "bg-fondo" : "bg-superficie"}`}
+            >
+              Escribile a {t.profesional}
+            </a>
+          )}
+          <OtroTurno />
+          {negocio().cancelacion.desdeLaApp && t.puede_cancelar ? (
+            <BotonCancelar token={token} sena={t.sena_pagada ? pesos.format(Number(t.sena)) : null} />
+          ) : (
+            <p className="pt-2 text-center text-sm text-suave">{politica}</p>
+          )}
+        </div>
+      </>
+    );
   } else if (t.estado === "confirmado") {
     const texto = `Turno en ${negocio().nombre}: ${t.servicio} con ${t.profesional}, el ${cuando}.`;
     contenido = (
@@ -301,8 +382,9 @@ function textoCancelado(t: Turno) {
 }
 
 function Icono({ children }: { children: React.ReactNode }) {
+  const fondo = negocio().estilo === "spa" ? "degrade-acento" : "bg-acento";
   return (
-    <div className="grid size-16 place-items-center rounded-full bg-acento text-3xl text-sobre-acento">{children}</div>
+    <div className={`grid size-16 place-items-center rounded-full ${fondo} text-3xl text-sobre-acento`}>{children}</div>
   );
 }
 

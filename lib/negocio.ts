@@ -62,6 +62,14 @@ export type Negocio = {
     consultas: boolean; // botones de WhatsApp e Instagram al final de los servicios (los que estén cargados)
     intervaloMinutos: number; // cada cuánto ofrece horarios la reserva del cliente (el panel, siempre cada 15)
   };
+  // Funciones de la confirmación del turno que cada negocio prende o apaga
+  confirmacion: {
+    // Turno confirmado: "Descargar comprobante" (imagen con la marca), "Escribile a <profesional>" (si hay
+    // WhatsApp) y "Sacar otro turno", con la política debajo
+    comprobante: boolean;
+    // Agenda del panel: "Enviar confirmación" por WhatsApp (queda marcada) y "Recordar" en los turnos de mañana
+    whatsappPanel: boolean;
+  };
   whatsapp: string; // vacío si todavía no se cargó
   instagram: string;
   // Cuando el negocio propone otro horario, el cliente tiene este plazo para responder (y siempre
@@ -139,6 +147,8 @@ function validar(datos: unknown): string[] {
       errores.push(`reserva.intervaloMinutos: tiene que ser ${INTERVALOS.join(", ")}.`);
     }
   }
+  const confirmacion = grupo("confirmacion");
+  if (confirmacion) for (const c of ["comprobante", "whatsappPanel"]) siNo(confirmacion, c, `confirmacion.${c}`);
   texto(d, "whatsapp", "whatsapp", true);
   texto(d, "instagram", "instagram", true);
   const reprogramacion = grupo("reprogramacion");

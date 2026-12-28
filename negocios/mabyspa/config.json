@@ -27,6 +27,7 @@
     "consultas": true,
     "intervaloMinutos": 30
   },
+  "confirmacion": { "comprobante": true, "whatsappPanel": true },
   "whatsapp": "",
   "instagram": "",
   "reprogramacion": { "horasParaResponder": 48, "horasMinimas": 2 }
