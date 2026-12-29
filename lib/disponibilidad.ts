@@ -9,6 +9,10 @@ export async function vencerPendientes(db: Pool | PoolClient = pool) {
   await db.query(`UPDATE turnos SET estado = 'vencido' WHERE estado = 'pendiente' AND vence_en < now()`);
 }
 
+// Un turno ocupa su horario mientras está pendiente, confirmado o ya atendido ("completado": marcar que el
+// cliente llegó no acorta el turno, sigue ocupando al profesional hasta el fin programado). Cancelado, vencido
+// y ausente no ocupan: liberan el horario.
+
 // Devuelve los horarios libres de un profesional para un servicio en una fecha.
 // Todo el cálculo lo hace Postgres: genera candidatos cada 15 min dentro de las
 // franjas de atención y descarta los que pisan un turno activo o un bloqueo.
@@ -41,7 +45,7 @@ WHERE c.inicio > now() + interval '30 minutes'
   AND NOT EXISTS (
     SELECT 1 FROM turnos t
     WHERE t.profesional_id = p.prof
-      AND t.estado IN ('pendiente', 'confirmado')
+      AND t.estado IN ('pendiente', 'confirmado', 'completado')
       AND t.token IS DISTINCT FROM p.excluir
       AND tstzrange(t.inicio, t.fin, '[)') && tstzrange(c.inicio, c.fin, '[)'))
   AND NOT EXISTS (

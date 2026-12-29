@@ -32,6 +32,7 @@ type TurnoAgenda = {
   servicio: string;
   profesional: string;
   color: string;
+  empezo: boolean; // t.inicio <= ahora: recién entonces tiene sentido marcar "No vino"
 };
 
 const TZ = NEGOCIO.zonaHoraria;
@@ -71,7 +72,8 @@ const SQL = `
          CASE WHEN t.estado = 'pendiente' THEN to_char(t.vence_en AT TIME ZONE $2, 'HH24:MI') END AS vence,
          c.nombre AS cliente, c.telefono,
          s.nombre AS servicio,
-         p.nombre AS profesional, p.color
+         p.nombre AS profesional, p.color,
+         t.inicio <= now() AS empezo
     FROM turnos t
     JOIN clientes c      ON c.id = t.cliente_id
     JOIN servicios s     ON s.id = t.servicio_id
@@ -379,7 +381,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                             </Link>
                           )}
                           <BotonEstado id={t.id} estado="completado" texto="Atendido" />
-                          <BotonEstado id={t.id} estado="ausente" texto="No vino" />
+                          {t.empezo && <BotonEstado id={t.id} estado="ausente" texto="No vino" />}
                           <BotonCancelar
                             id={t.id}
                             cliente={t.cliente}

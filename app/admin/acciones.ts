@@ -22,6 +22,20 @@ export async function cambiarEstado(id: number, estado: string): Promise<{ error
   // Un profesional solo puede tocar sus propios turnos; el admin, todos
   const soloUsuario = session.user.rol === "profesional" ? Number(session.user.id) : null;
 
+  // "No vino" es una ausencia: recién tiene sentido cuando el turno ya empezó. Antes, antes de la hora, solo
+  // puede cancelarse (o quedarse confirmado). "Atendido" no tiene esta restricción.
+  if (estado === "ausente") {
+    const [t] = await query<{ inicio: Date }>(
+      `SELECT t.inicio FROM turnos t
+         JOIN profesionales p ON p.id = t.profesional_id
+        WHERE t.id = $1 AND ($2::int IS NULL OR p.usuario_id = $2)`,
+      [id, soloUsuario]
+    );
+    if (t && t.inicio > new Date()) {
+      return { error: "Todavía no llegó la hora del turno: no se puede marcar \"No vino\" antes de que empiece." };
+    }
+  }
+
   try {
     await query(
       // $2 lleva el tipo en cada uso: sin eso Postgres lo deduce como estado_turno en el SET y como texto en las

@@ -94,12 +94,12 @@ CREATE TABLE turnos (
   reprogramado_en         TIMESTAMPTZ,
   creado_en      TIMESTAMPTZ NOT NULL DEFAULT now(),
   CHECK (fin > inicio),
-  -- La clave: un profesional no puede tener dos turnos activos superpuestos.
-  -- Los cancelados no cuentan, así ese horario se libera.
+  -- La clave: un profesional no puede tener dos turnos activos superpuestos. Un turno atendido ("completado")
+  -- sigue ocupando el horario hasta su fin. Cancelado, vencido y ausente no cuentan: liberan el horario.
   CONSTRAINT turnos_sin_superposicion EXCLUDE USING gist (
     profesional_id WITH =,
     tstzrange(inicio, fin, '[)') WITH &&
-  ) WHERE (estado IN ('pendiente', 'confirmado'))
+  ) WHERE (estado IN ('pendiente', 'confirmado', 'completado'))
 );
 
 CREATE INDEX idx_turnos_prof_inicio ON turnos (profesional_id, inicio);
