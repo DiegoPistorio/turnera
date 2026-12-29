@@ -39,6 +39,7 @@ type TurnoAgenda = {
   local: string | null; // solo si el negocio tiene más de un local activo
   local_direccion: string | null;
   confirmacion_enviada: boolean; // se mandó la confirmación por WhatsApp para el horario actual del turno
+  empezo: boolean; // t.inicio <= ahora: recién entonces tiene sentido marcar "No vino"
 };
 
 const TZ = ZONA_HORARIA;
@@ -81,7 +82,8 @@ const SQL = `
          p.nombre AS profesional, p.color,
          CASE WHEN (SELECT count(*) FROM locales WHERE activo) > 1 THEN l.nombre END AS local,
          CASE WHEN (SELECT count(*) FROM locales WHERE activo) > 1 THEN l.direccion END AS local_direccion,
-         t.confirmacion_enviada IS NOT DISTINCT FROM t.inicio AS confirmacion_enviada
+         t.confirmacion_enviada IS NOT DISTINCT FROM t.inicio AS confirmacion_enviada,
+         t.inicio <= now() AS empezo
     FROM turnos t
     JOIN clientes c      ON c.id = t.cliente_id
     JOIN servicios s     ON s.id = t.servicio_id
@@ -446,7 +448,7 @@ export default async function AgendaPage({ searchParams }: { searchParams: Promi
                             </Link>
                           )}
                           <BotonEstado id={t.id} estado="completado" texto="Atendido" />
-                          <BotonEstado id={t.id} estado="ausente" texto="No vino" />
+                          {t.empezo && <BotonEstado id={t.id} estado="ausente" texto="No vino" />}
                           <BotonCancelar
                             id={t.id}
                             cliente={t.cliente}
