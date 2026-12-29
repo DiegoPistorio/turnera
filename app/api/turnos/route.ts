@@ -4,6 +4,7 @@ import { negocio } from "@/lib/negocio";
 import { ZONA_HORARIA } from "@/lib/zona-horaria";
 import {
   localDelHorario,
+  margenMinutos,
   obtenerDisponibilidad,
   obtenerDisponibilidadCualquiera,
   vencerPendientes,
@@ -95,10 +96,31 @@ export async function POST(req: NextRequest) {
          RETURNING id`,
         [nombre, telefono]
       );
+      const margen = await margenMinutos(client);
 
       for (const pid of candidatos) {
         await client.query("SAVEPOINT intento");
         try {
+          // El chequeo de disponibilidad de más arriba es anterior a esta transacción: dos reservas a la vez
+          // para el mismo profesional podrían pasarlo juntas. La exclusion constraint frena una superposición
+          // literal, pero no conoce el margen (es un ajuste de la base, no algo fijo de cada turno). Por eso acá
+          // se toma un lock por profesional (serializa los intentos concurrentes sobre su agenda) y se repite la
+          // comprobación, esta vez con el margen, ya adentro de la transacción.
+          await client.query("SELECT pg_advisory_xact_lock($1)", [pid]);
+          const { rows: ocupado } = await client.query(
+            `SELECT 1 FROM turnos
+              WHERE profesional_id = $1
+                AND estado IN ('pendiente', 'confirmado', 'completado')
+                AND tstzrange(inicio - make_interval(mins => $4::int), fin + make_interval(mins => $4::int), '[)')
+                    && tstzrange($2::timestamptz, $2::timestamptz + make_interval(mins => $3::int), '[)')
+              LIMIT 1`,
+            [pid, inicio, servicio.duracion_min, margen]
+          );
+          if (ocupado.length > 0) {
+            await client.query("ROLLBACK TO SAVEPOINT intento");
+            continue;
+          }
+
           const { rows: [t] } = await client.query(
             `INSERT INTO turnos (cliente_id, profesional_id, servicio_id, inicio, fin, precio, origen,
                                  estado, sena, vence_en, comentario, local_id)

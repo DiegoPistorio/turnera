@@ -10,6 +10,17 @@ export async function vencerPendientes(db: Pool | PoolClient = pool) {
   await db.query(`UPDATE turnos SET estado = 'vencido' WHERE estado = 'pendiente' AND vence_en < now()`);
 }
 
+// Un turno ocupa su horario mientras está pendiente, confirmado o ya atendido ("completado": marcar que el
+// cliente llegó no acorta el turno, sigue ocupando al profesional hasta el fin programado). Cancelado, vencido
+// y ausente no ocupan: liberan el horario.
+export const ESTADOS_OCUPAN = ["pendiente", "confirmado", "completado"] as const;
+
+// El tiempo entre turnos vigente (ajustes.margen_min), para la reserva del cliente.
+export async function margenMinutos(db: Pool | PoolClient = pool): Promise<number> {
+  const { rows } = await db.query<{ margen_min: number }>(`SELECT margen_min FROM ajustes WHERE id = 1`);
+  return rows[0]?.margen_min ?? 0;
+}
+
 // Devuelve los horarios libres de un profesional para un servicio en una fecha.
 // Todo el cálculo lo hace Postgres: genera candidatos cada `intervalo` minutos dentro de las franjas de atención
 // (las de un local, si se pide) y descarta los que pisan un turno activo o un bloqueo. Para el cliente, cada turno
@@ -49,7 +60,7 @@ WHERE c.inicio > now() + interval '30 minutes'
   AND NOT EXISTS (
     SELECT 1 FROM turnos t
     WHERE t.profesional_id = p.prof
-      AND t.estado IN ('pendiente', 'confirmado')
+      AND t.estado IN ('pendiente', 'confirmado', 'completado')
       AND t.token IS DISTINCT FROM p.excluir
       AND tstzrange(t.inicio - p.margen, t.fin + p.margen, '[)') && tstzrange(c.inicio, c.fin, '[)'))
   AND NOT EXISTS (
