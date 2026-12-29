@@ -1,5 +1,5 @@
 -- ============================================
--- Turnera - Migración 003: "Atendido" sigue ocupando el horario
+-- Turnera - Migración 007: "Atendido" sigue ocupando el horario
 -- ============================================
 -- Antes, un turno marcado "completado" (el cliente llegó) dejaba de contar como ocupado: liberaba el horario
 -- antes de tiempo, y la reserva web o un turno cargado a mano podían pisarlo. Ahora la restricción de
@@ -13,7 +13,7 @@
 -- Se puede correr más de una vez sin romper nada.
 -- NO correr en ninguna base de producción: esto es solo para copias de prueba, mientras se verifica el arreglo.
 -- Producción (cuando esté verificado): subir este archivo por "Import Backup" en Coolify.
--- Local:                                docker exec -i turnera-db psql -U turnera -d turnera -v ON_ERROR_STOP=1 < db/migraciones/003-completado-ocupa.sql
+-- Local:                                docker exec -i turnera-db psql -U turnera -d turnera -v ON_ERROR_STOP=1 < db/migraciones/007-completado-ocupa.sql
 
 BEGIN;
 
@@ -31,7 +31,7 @@ BEGIN
      AND tstzrange(a.inicio, a.fin, '[)') && tstzrange(b.inicio, b.fin, '[)');
 
   IF conflictos IS NOT NULL THEN
-    RAISE EXCEPTION E'No se aplicó la migración 003: hay turnos superpuestos que la restricción nueva no permitiría.\nResolvelos a mano (cambiarles el horario o el estado) y volvé a correr la migración:\n%', conflictos;
+    RAISE EXCEPTION E'No se aplicó la migración 007: hay turnos superpuestos que la restricción nueva no permitiría.\nResolvelos a mano (cambiarles el horario o el estado) y volvé a correr la migración:\n%', conflictos;
   END IF;
 END $$;
 
